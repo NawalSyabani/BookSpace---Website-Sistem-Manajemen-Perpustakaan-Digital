@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Katalog Buku - BookSpace</title>
+
+    <link rel="stylesheet" href="katalog_buku.css">
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <h2 class="logo">📚 BookSpace</h2>
+
+        <ul class="menu">
+            <li>
+                <a href="dashboard_siswa.html">🏠 Dashboard</a>
+            </li>
+
+            <li class="active">
+                <a href="katalog_buku.html">📖 Katalog Buku</a>
+            </li>
+
+            <li>
+                <a href="#">📚 Peminjaman</a>
+            </li>
+
+            <li>
+                <a href="#">📋 Riwayat</a>
+            </li>
+
+            <li>
+                <a href="#">👤 Profil Saya</a>
+            </li>
+        </ul>
+
+        <a href="index.html" class="logout">🚪 Keluar</a>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="header">
+            <h1>Katalog Buku</h1>
+            <p>Temukan buku favoritmu di BookSpace!</p>
+        </header>
+
+
+        <!-- SEARCH -->
+        <section class="search-section">
+
+            <input
+                type="text"
+                id="searchBook"
+                placeholder="Cari judul buku atau penulis..."
+            >
+
+            <button type="button">Cari</button>
+
+        </section>
+
+
+        <!-- CATEGORY -->
+        <section class="category-section">
+
+            <h2>Kategori Buku</h2>
+
+            <div class="categories">
+                <button class="category active">Semua</button>
+                <button class="category">Novel</button>
+                <button class="category">Pendidikan</button>
+                <button class="category">Teknologi</button>
+                <button class="category">Sejarah</button>
+            </div>
+
+        </section>
+
+
+        <!-- BOOK LIST -->
+        <section class="book-section">
+
+            <h2>Daftar Buku</h2>
+
+            <div class="book-container">
+
+                <div class="book-card">
+                    <div class="book-cover">📕</div>
+                    <h3>Laskar Pelangi</h3>
+                    <p>Andrea Hirata</p>
+                    <span class="available">Tersedia</span>
+                    <button>Detail Buku</button>
+                </div>
+
+                <div class="book-card">
+                    <div class="book-cover">📗</div>
+                    <h3>Bumi</h3>
+                    <p>Tere Liye</p>
+                    <span class="available">Tersedia</span>
+                    <button>Detail Buku</button>
+                </div>
+
+                <div class="book-card">
+                    <div class="book-cover">📘</div>
+                    <h3>Atomic Habits</h3>
+                    <p>James Clear</p>
+                    <span class="available">Tersedia</span>
+                    <button>Detail Buku</button>
+                </div>
+
+                <div class="book-card">
+                    <div class="book-cover">📙</div>
+                    <h3>Negeri 5 Menara</h3>
+                    <p>Ahmad Fuadi</p>
+                    <span class="available">Tersedia</span>
+                    <button>Detail Buku</button>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
