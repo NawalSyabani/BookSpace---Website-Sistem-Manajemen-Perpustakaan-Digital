@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale 1.0">
+
+    <title>Register - BookSpace</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+      <div class="login-container">
+
+        <div class="login-card register-card">
+
+            <!-- Logo BookSpace -->
+            <div class="logo">
+                <span class="logo-icon">📚</span>
+                <h1>BookSpace</h1>
+            </div>
+
+            <!-- Judul Register -->
+            <h2>Buat Akun Baru</h2>
+
+            <p class="subtitle">
+                Daftarkan diri Anda untuk menikmati layanan
+                perpustakaan digital BookSpace.
+            </p>
+
+            <!-- Form Register -->
+            <form id="registerForm">
+
+                <div class="form-group">
+                    <label for="nama">Nama Lengkap</label>
+
+                    <input
+                        type="text"
+                        id="nama"
+                        name="nama"
+                        placeholder="Masukkan nama lengkap"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Masukkan email"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="username">Username</label>
+
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Buat username"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Buat password"
+                        minlength="8"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="konfirmasi">Konfirmasi Password</label>
+
+                    <input
+                        type="password"
+                        id="konfirmasi"
+                        name="konfirmasi"
+                        placeholder="Ulangi password"
+                        minlength="8"
+                        required>
+                </div>
+
+                <button type="submit">Daftar Sekarang</button>
+
+            </form>
+
+            <!-- Link kembali ke Login -->
+            <p class="register-text">
+                Sudah memiliki akun?
+                <a href="index.html">Login</a>
+            </p>
+
+            <div class="footer">
+                <p>BookSpace Digital Library</p>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        const form = document.getElementById("registerForm");
+
+        form.addEventListener("submit", function(event) {
+
+            event.preventDefault();
+
+            const password =
+                document.getElementById("password").value;
+
+            const konfirmasi =
+                document.getElementById("konfirmasi").value;
+
+            if (password !== konfirmasi) {
+                alert("Password dan konfirmasi password tidak sama!");
+                return;
+            }
+
+            alert("Pendaftaran berhasil divalidasi!");
+
+        });
+    </script>
+</body>
+</html>
