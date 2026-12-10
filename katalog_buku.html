@@ -61,7 +61,7 @@
                 placeholder="Cari judul buku atau penulis..."
             >
 
-            <button type="button">Cari</button>
+        
 
         </section>
 
@@ -90,7 +90,7 @@
             <div class="book-container">
 
                 <div class="book-card">
-                    <div class="book-cover">📕</div>
+                    <div class="book-cover cover-one">📕</div>
                     <h3>Laskar Pelangi</h3>
                     <p>Andrea Hirata</p>
                     <span class="available">Tersedia</span>
@@ -98,7 +98,7 @@
                 </div>
 
                 <div class="book-card">
-                    <div class="book-cover">📗</div>
+                    <div class="book-cover cover-two">📗</div>
                     <h3>Bumi</h3>
                     <p>Tere Liye</p>
                     <span class="available">Tersedia</span>
@@ -106,7 +106,7 @@
                 </div>
 
                 <div class="book-card">
-                    <div class="book-cover">📘</div>
+                    <div class="book-cover cover-three">📘</div>
                     <h3>Atomic Habits</h3>
                     <p>James Clear</p>
                     <span class="available">Tersedia</span>
@@ -114,7 +114,7 @@
                 </div>
 
                 <div class="book-card">
-                    <div class="book-cover">📙</div>
+                    <div class="book-cover cover-four">📙</div>
                     <h3>Negeri 5 Menara</h3>
                     <p>Ahmad Fuadi</p>
                     <span class="available">Tersedia</span>
@@ -126,6 +126,30 @@
         </section>
 
     </main>
+
+    <script>
+    const searchBook = document.getElementById("searchBook");
+    const bookCards = document.querySelectorAll(".book-card");
+
+    searchBook.addEventListener("input", function() {
+
+        const keyword = searchBook.value.toLowerCase();
+
+        bookCards.forEach(function(book) {
+
+            const title = book.querySelector("h3").textContent.toLowerCase();
+            const author = book.querySelector("p").textContent.toLowerCase();
+
+            if (title.includes(keyword) || author.includes(keyword)) {
+                book.style.display = "block";
+            } else {
+                book.style.display = "none";
+            }
+
+        });
+
+    });
+</script>
 
 </body>
 </html>
