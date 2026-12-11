@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Peminjaman - BookSpace</title>
+    <link rel="stylesheet" href="katalog_buku.css">
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <h2 class="logo">📚 BookSpace</h2>
+        <ul class="menu">
+            <li><a href="dashboard_siswa.html">🏠 Dashboard</a></li>
+            <li><a href="katalog_buku.html">📖 Katalog Buku</a></li>
+            <li><a href="peminjaman.html">📚 Peminjaman</a></li>
+            <li class="active"><a href="riwayat.html">📋 Riwayat</a></li>
+            <li><a href="profil.html">👤 Profil Saya</a></li>
+        </ul>
+        <a href="index.html" class="logout">🚪 Keluar</a>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        <header class="header">
+            <h1>Riwayat Peminjaman</h1>
+            <p>Catatan buku yang sudah selesai kamu pinjam dan kembalikan.</p>
+        </header>
+
+        <section class="book-section">
+            <div class="history-toolbar">
+                <button type="button" id="clearHistoryBtn" class="clear-button" style="display: none;">
+                    🗑️ Hapus Riwayat
+                </button>
+            </div>
+
+            <div id="historyContainer" class="loan-list"></div>
+
+            <p id="noHistoryMessage" class="empty-message" style="display: none;">
+                Belum ada riwayat peminjaman yang selesai. Selesaikan pengembalian buku di menu <a href="peminjaman.html">Peminjaman</a>.
+            </p>
+        </section>
+    </main>
+
+    <script>
+        const STORAGE_KEY = "bookspace_loans";
+        const historyContainer = document.getElementById("historyContainer");
+        const noHistoryMessage = document.getElementById("noHistoryMessage");
+        const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+        function getLoans() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            return raw ? JSON.parse(raw) : [];
+        }
+
+        function saveLoans(loans) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(loans));
+        }
+
+        function clearHistory() {
+            const confirmDelete = confirm("Yakin ingin menghapus semua riwayat peminjaman?");
+            if (!confirmDelete) return;
+
+            const remainingLoans = getLoans().filter(item => item.status !== "Dikembalikan");
+            saveLoans(remainingLoans);
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const historyItems = getLoans().filter(item => item.status === "Dikembalikan");
+            historyContainer.innerHTML = "";
+
+            if (historyItems.length === 0) {
+                noHistoryMessage.style.display = "block";
+                clearHistoryBtn.style.display = "none";
+                return;
+            }
+
+            noHistoryMessage.style.display = "none";
+            clearHistoryBtn.style.display = "inline-block";
+
+            historyItems.forEach(item => {
+                const card = document.createElement("div");
+                card.className = "loan-card";
+                card.innerHTML = `
+                    <div>
+                        <h3>${item.title}</h3>
+                        <p class="loan-meta">Penulis: ${item.author} • Kategori: ${item.category}</p>
+                        <p class="loan-dates">
+                            Pinjam: <strong>${item.borrowDate}</strong> |
+                            Jatuh Tempo: <strong>${item.returnDate}</strong> |
+                            Dikembalikan: <strong>${item.returnedDate || "-"}</strong>
+                        </p>
+                    </div>
+                    <div class="loan-actions">
+                        <span class="returned-badge">Dikembalikan</span>
+                        <a href="katalog_buku.html" class="reborrow-link">Pinjam Lagi</a>
+                    </div>
+                `;
+                historyContainer.appendChild(card);
+            });
+        }
+
+        clearHistoryBtn.addEventListener("click", clearHistory);
+        renderHistory();
+    </script>
+
+</body>
+</html>
