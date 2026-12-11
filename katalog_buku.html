@@ -89,7 +89,7 @@
 
             <div class="book-container">
 
-                <div class="book-card">
+                <div class="book-card" data-category="Novel">
                     <div class="book-cover cover-one">📕</div>
                     <h3>Laskar Pelangi</h3>
                     <p>Andrea Hirata</p>
@@ -97,7 +97,7 @@
                     <button>Detail Buku</button>
                 </div>
 
-                <div class="book-card">
+                <div class="book-card" data-category="Novel">
                     <div class="book-cover cover-two">📗</div>
                     <h3>Bumi</h3>
                     <p>Tere Liye</p>
@@ -105,7 +105,7 @@
                     <button>Detail Buku</button>
                 </div>
 
-                <div class="book-card">
+                <div class="book-card" data-category="Pendidikan">
                     <div class="book-cover cover-three">📘</div>
                     <h3>Atomic Habits</h3>
                     <p>James Clear</p>
@@ -113,7 +113,7 @@
                     <button>Detail Buku</button>
                 </div>
 
-                <div class="book-card">
+                <div class="book-card" data-category="Novel">
                     <div class="book-cover cover-four">📙</div>
                     <h3>Negeri 5 Menara</h3>
                     <p>Ahmad Fuadi</p>
@@ -127,11 +127,14 @@
 
     </main>
 
-    <script>
+   <script>
     const searchBook = document.getElementById("searchBook");
     const bookCards = document.querySelectorAll(".book-card");
+    const categories = document.querySelectorAll(".category");
 
-    searchBook.addEventListener("input", function() {
+    let activeCategory = "Semua";
+
+    function filterBooks() {
 
         const keyword = searchBook.value.toLowerCase();
 
@@ -139,12 +142,36 @@
 
             const title = book.querySelector("h3").textContent.toLowerCase();
             const author = book.querySelector("p").textContent.toLowerCase();
+            const category = book.dataset.category;
 
-            if (title.includes(keyword) || author.includes(keyword)) {
+            const matchSearch = title.includes(keyword) || author.includes(keyword);
+            const matchCategory = activeCategory === "Semua" || category === activeCategory;
+
+            if (matchSearch && matchCategory) {
                 book.style.display = "block";
             } else {
                 book.style.display = "none";
             }
+
+        });
+
+    }
+
+    searchBook.addEventListener("input", filterBooks);
+
+    categories.forEach(function(button) {
+
+        button.addEventListener("click", function() {
+
+            categories.forEach(function(category) {
+                category.classList.remove("active");
+            });
+
+            button.classList.add("active");
+
+            activeCategory = button.textContent.trim();
+
+            filterBooks();
 
         });
 
