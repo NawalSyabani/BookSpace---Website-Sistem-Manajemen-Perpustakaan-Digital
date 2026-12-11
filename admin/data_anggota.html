@@ -42,6 +42,7 @@
                             <th>Profesi</th>
                             <th>Status</th>
                             <th>Edit</th>
+                            <th>Hapus</th>
                         </tr>
                     </thead>
 
@@ -53,6 +54,7 @@
                             <td>Mahasiswa</td>
                             <td>Aktif</td>
                             <td><button class="edit-btn">Edit</button></td>
+                            <td><button class="delete-btn">Hapus</button></td>
                         </tr>
 
                         <tr>
@@ -62,6 +64,7 @@
                             <td>Pelajar</td>
                             <td>Aktif</td>
                             <td><button class="edit-btn">Edit</button></td>
+                            <td><button class="delete-btn">Hapus</button></td>
                         </tr>
 
                         <tr>
@@ -71,6 +74,7 @@
                             <td>Mahasiswa</td>
                             <td>Aktif</td>
                             <td><button class="edit-btn">Edit</button></td>
+                            <td><button class="delete-btn">Hapus</button></td>
                         </tr>
 
                         <tr>
@@ -80,6 +84,7 @@
                             <td>Pelajar</td>
                             <td>Nonaktif</td>
                             <td><button class="edit-btn">Edit</button></td>
+                            <td><button class="delete-btn">Hapus</button></td>
                         </tr>
 
                         <tr>
@@ -89,6 +94,7 @@
                             <td>Mahasiswa</td>
                             <td>Aktif</td>
                             <td><button class="edit-btn">Edit</button></td>
+                            <td><button class="delete-btn">Hapus</button></td>
                         </tr>
                     </tbody>
                 </table>
@@ -140,8 +146,10 @@
 
     </div>
 
-    <!-- JavaScript untuk Edit Anggota -->
+    <!-- JavaScript Edit dan Hapus -->
     <script>
+
+        // Mengambil elemen form edit
         const editButtons = document.querySelectorAll(".edit-btn");
         const editModal = document.getElementById("editModal");
         const editForm = document.getElementById("editForm");
@@ -149,7 +157,7 @@
 
         let selectedRow;
 
-        // Membuka form edit sesuai anggota yang dipilih
+        // Fungsi membuka form edit
         editButtons.forEach(button => {
             button.addEventListener("click", function () {
 
@@ -174,8 +182,9 @@
             });
         });
 
-        // Menyimpan perubahan ke tabel
+        // Fungsi menyimpan perubahan data anggota
         editForm.addEventListener("submit", function (event) {
+
             event.preventDefault();
 
             selectedRow.cells[1].textContent =
@@ -193,12 +202,37 @@
             editModal.style.display = "none";
 
             alert("Data anggota berhasil diperbarui!");
+
         });
 
-        // Menutup form tanpa menyimpan
+        // Fungsi menutup form edit
         closeModal.addEventListener("click", function () {
             editModal.style.display = "none";
         });
+
+        // Fungsi menghapus data anggota
+        const deleteButtons = document.querySelectorAll(".delete-btn");
+
+        deleteButtons.forEach(button => {
+            button.addEventListener("click", function () {
+
+                const selectedRow = this.closest("tr");
+                const namaAnggota = selectedRow.cells[1].textContent;
+
+                const konfirmasi = confirm(
+                    "Apakah kamu yakin ingin menghapus anggota " +
+                    namaAnggota + "?"
+                );
+
+                if (konfirmasi) {
+                    selectedRow.remove();
+
+                    alert("Data anggota berhasil dihapus!");
+                }
+
+            });
+        });
+
     </script>
 
 </body>
