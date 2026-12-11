@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan - BookSpace</title>
+    <link rel="stylesheet" href="laporan.css">
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- Sidebar Admin -->
+        <aside class="sidebar">
+            <h2>BookSpace</h2>
+
+            <nav>
+                <a href="dashboard_admin.html">Dashboard</a>
+                <a href="data_buku.html">Buku</a>
+                <a href="data_anggota.html">Anggota</a>
+                <a href="peminjaman.html">Status Peminjaman</a>
+                <a href="laporan.html" class="active">Laporan</a>
+                <a href="../index.html">Log Out</a>
+            </nav>
+        </aside>
+
+        <!-- Konten Utama -->
+        <main class="main-content">
+
+            <h1>Laporan</h1>
+
+            <section class="report-container">
+
+                <!-- Diagram Batang -->
+                <div class="chart-box">
+                    <h2>Statistik Peminjaman</h2>
+                    <p>Jumlah orang yang meminjam buku setiap bulan</p>
+
+                    <div class="bar-chart">
+
+                        <div class="bar-item">
+                            <div class="bar" style="height: 40%;"></div>
+                            <span>Mei</span>
+                        </div>
+
+                        <div class="bar-item">
+                            <div class="bar" style="height: 85%;"></div>
+                            <span>Juni</span>
+                        </div>
+
+                        <div class="bar-item">
+                            <div class="bar" style="height: 80%;"></div>
+                            <span>Juli</span>
+                        </div>
+
+                        <div class="bar-item">
+                            <div class="bar" style="height: 40%;"></div>
+                            <span>Agustus</span>
+                        </div>
+
+                        <div class="bar-item">
+                            <div class="bar" style="height: 65%;"></div>
+                            <span>September</span>
+                        </div>
+
+                        <div class="bar-item">
+                            <div class="bar" style="height: 90%;"></div>
+                            <span>Oktober</span>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Diagram Lingkaran 1 -->
+                <div class="chart-box">
+                    <h2>Status peminjaman berdasarkan bulan</h2>
+                    <p>Persentase peminjaman berdasarkan bulan</p>
+
+                    <div class="pie-chart pie-month"></div>
+
+                    <div class="chart-legend">
+                        <span>Mei</span>
+                        <span>Juni</span>
+                        <span>Juli</span>
+                        <span>Agustus</span>
+                        <span>September</span>
+                        <span>Oktober</span>
+                    </div>
+                </div>
+
+                <!-- Diagram Lingkaran 2 -->
+                <div class="chart-box">
+                    <h2>Status Peminjaman</h2>
+                    <p>Perbandingan status peminjaman buku</p>
+
+                    <div class="pie-chart pie-status"></div>
+
+                    <div class="chart-legend">
+                        <span>Dipinjam</span>
+                        <span>Dikembalikan</span>
+                        <span>Terlambat</span>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+    </div>
+
+</body>
+</html>

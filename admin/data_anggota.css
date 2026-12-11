@@ -112,6 +112,85 @@ button:hover {
     background-color: #285943;
 }
 
+/* Latar belakang form edit */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+/* Kotak form edit */
+.modal-content {
+    background-color: white;
+    width: 100%;
+    max-width: 430px;
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.modal-content h2 {
+    color: #285943;
+    margin-bottom: 20px;
+    font-size: 22px;
+}
+
+/* Label form */
+.modal-content label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+/* Input dan pilihan form */
+.modal-content input,
+.modal-content select {
+    width: 100%;
+    padding: 11px;
+    margin-bottom: 16px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 14px;
+}
+
+.modal-content input:focus,
+.modal-content select:focus {
+    outline: none;
+    border-color: #477b5d;
+}
+
+/* ID anggota tidak bisa diubah */
+.modal-content input[readonly] {
+    background-color: #eee;
+    cursor: not-allowed;
+}
+
+/* Tombol form */
+.modal-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 5px;
+}
+
+.save-btn {
+    background-color: #285943;
+}
+
+.cancel-btn {
+    background-color: #888;
+}
+
+.cancel-btn:hover {
+    background-color: #666;
+}
+
 /* Tampilan layar kecil */
 @media (max-width: 768px) {
     .container {

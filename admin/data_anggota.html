@@ -52,7 +52,7 @@
                             <td>andi@email.com</td>
                             <td>Mahasiswa</td>
                             <td>Aktif</td>
-                            <td><button>Edit</button></td>
+                            <td><button class="edit-btn">Edit</button></td>
                         </tr>
 
                         <tr>
@@ -61,7 +61,7 @@
                             <td>budi@email.com</td>
                             <td>Pelajar</td>
                             <td>Aktif</td>
-                            <td><button>Edit</button></td>
+                            <td><button class="edit-btn">Edit</button></td>
                         </tr>
 
                         <tr>
@@ -70,7 +70,7 @@
                             <td>citra@email.com</td>
                             <td>Mahasiswa</td>
                             <td>Aktif</td>
-                            <td><button>Edit</button></td>
+                            <td><button class="edit-btn">Edit</button></td>
                         </tr>
 
                         <tr>
@@ -79,7 +79,7 @@
                             <td>dina@email.com</td>
                             <td>Pelajar</td>
                             <td>Nonaktif</td>
-                            <td><button>Edit</button></td>
+                            <td><button class="edit-btn">Edit</button></td>
                         </tr>
 
                         <tr>
@@ -88,7 +88,7 @@
                             <td>rina@email.com</td>
                             <td>Mahasiswa</td>
                             <td>Aktif</td>
-                            <td><button>Edit</button></td>
+                            <td><button class="edit-btn">Edit</button></td>
                         </tr>
                     </tbody>
                 </table>
@@ -97,6 +97,109 @@
 
         </main>
     </div>
+
+    <!-- Form Edit Anggota -->
+    <div class="modal" id="editModal">
+
+        <div class="modal-content">
+
+            <h2>Edit Data Anggota</h2>
+
+            <form id="editForm">
+
+                <label>ID Anggota</label>
+                <input type="text" id="editId" readonly>
+
+                <label>Nama</label>
+                <input type="text" id="editNama" required>
+
+                <label>Email</label>
+                <input type="email" id="editEmail" required>
+
+                <label>Profesi</label>
+                <select id="editProfesi">
+                    <option value="Mahasiswa">Mahasiswa</option>
+                    <option value="Pelajar">Pelajar</option>
+                    <option value="Umum">Umum</option>
+                </select>
+
+                <label>Status</label>
+                <select id="editStatus">
+                    <option value="Aktif">Aktif</option>
+                    <option value="Nonaktif">Nonaktif</option>
+                </select>
+
+                <div class="modal-buttons">
+                    <button type="submit" class="save-btn">Simpan</button>
+                    <button type="button" class="cancel-btn" id="closeModal">Batal</button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- JavaScript untuk Edit Anggota -->
+    <script>
+        const editButtons = document.querySelectorAll(".edit-btn");
+        const editModal = document.getElementById("editModal");
+        const editForm = document.getElementById("editForm");
+        const closeModal = document.getElementById("closeModal");
+
+        let selectedRow;
+
+        // Membuka form edit sesuai anggota yang dipilih
+        editButtons.forEach(button => {
+            button.addEventListener("click", function () {
+
+                selectedRow = this.closest("tr");
+
+                document.getElementById("editId").value =
+                    selectedRow.cells[0].textContent;
+
+                document.getElementById("editNama").value =
+                    selectedRow.cells[1].textContent;
+
+                document.getElementById("editEmail").value =
+                    selectedRow.cells[2].textContent;
+
+                document.getElementById("editProfesi").value =
+                    selectedRow.cells[3].textContent;
+
+                document.getElementById("editStatus").value =
+                    selectedRow.cells[4].textContent;
+
+                editModal.style.display = "flex";
+            });
+        });
+
+        // Menyimpan perubahan ke tabel
+        editForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            selectedRow.cells[1].textContent =
+                document.getElementById("editNama").value;
+
+            selectedRow.cells[2].textContent =
+                document.getElementById("editEmail").value;
+
+            selectedRow.cells[3].textContent =
+                document.getElementById("editProfesi").value;
+
+            selectedRow.cells[4].textContent =
+                document.getElementById("editStatus").value;
+
+            editModal.style.display = "none";
+
+            alert("Data anggota berhasil diperbarui!");
+        });
+
+        // Menutup form tanpa menyimpan
+        closeModal.addEventListener("click", function () {
+            editModal.style.display = "none";
+        });
+    </script>
 
 </body>
 </html>
