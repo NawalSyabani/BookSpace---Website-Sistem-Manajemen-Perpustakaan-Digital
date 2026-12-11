@@ -53,6 +53,12 @@ body {
     text-decoration: none;
     margin-top: 50px;
     padding: 13px;
+    border-radius: 8px;
+    transition: 0.3s;
+}
+
+.logout:hover {
+    background-color: rgba(255, 255, 255, 0.12);
 }
 
 /* KONTEN UTAMA */
@@ -84,6 +90,7 @@ body {
     border-radius: 8px;
     outline: none;
     font-size: 15px;
+    background-color: white;
 }
 
 .search-section input:focus {
@@ -114,6 +121,7 @@ body {
     background-color: white;
     color: #333;
     cursor: pointer;
+    transition: 0.2s;
 }
 
 .category:hover,
@@ -175,6 +183,18 @@ body {
     padding: 6px 10px;
     border-radius: 15px;
     font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.unavailable {
+    display: inline-block;
+    background-color: #fde8e8;
+    color: #c81e1e;
+    padding: 6px 10px;
+    border-radius: 15px;
+    font-size: 12px;
+    font-weight: bold;
     margin-bottom: 15px;
 }
 
@@ -187,6 +207,7 @@ body {
     background-color: #243b67;
     color: white;
     cursor: pointer;
+    transition: 0.2s;
 }
 
 .book-card button:hover {
@@ -196,17 +217,24 @@ body {
 /* TAMPILAN HP */
 @media (max-width: 768px) {
     .sidebar {
-        width: 190px;
+        width: 180px;
+        padding: 20px 12px;
+    }
+
+    .menu a,
+    .logout {
+        padding: 10px;
+        font-size: 14px;
     }
 
     .main-content {
-        margin-left: 190px;
-        width: calc(100% - 190px);
+        margin-left: 180px;
+        width: calc(100% - 180px);
         padding: 20px;
     }
 }
 
-/* POPUP DETAIL BUKU */
+/* POPUP DETAIL BUKU & PEMINJAMAN */
 .modal {
     display: none;
     position: fixed;
@@ -239,16 +267,19 @@ body {
     line-height: 1.6;
 }
 
-.close-modal {
+.close-modal,
+.close-borrow {
     position: absolute;
     right: 20px;
     top: 10px;
     font-size: 28px;
     cursor: pointer;
     color: #777;
+    transition: 0.2s;
 }
 
-.close-modal:hover {
+.close-modal:hover,
+.close-borrow:hover {
     color: #243b67;
 }
 
@@ -266,21 +297,16 @@ body {
     transition: 0.3s;
 }
 
-.borrow-button:hover {
+.borrow-button:hover:not(:disabled) {
     background-color: #3d5b91;
 }
 
-/* FORM PEMINJAMAN */
-
-.close-borrow {
-    position: absolute;
-    right: 20px;
-    top: 10px;
-    font-size: 28px;
-    cursor: pointer;
-    color: #777;
+.borrow-button:disabled {
+    background-color: #9aa5b1;
+    cursor: not-allowed;
 }
 
+/* FORM PEMINJAMAN */
 #borrowForm {
     margin-top: 20px;
 }
@@ -289,6 +315,7 @@ body {
     display: block;
     margin-bottom: 8px;
     color: #333;
+    font-size: 14px;
 }
 
 #borrowForm input {
@@ -297,4 +324,92 @@ body {
     margin-bottom: 18px;
     border: 1px solid #ddd;
     border-radius: 7px;
+    font-size: 14px;
+}
+
+#borrowForm input:focus {
+    outline: none;
+    border-color: #3d5b91;
+}
+
+/* PESAN KOSONG */
+.empty-message {
+    background-color: white;
+    padding: 24px;
+    border-radius: 12px;
+    text-align: center;
+    color: #666;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+.empty-message a {
+    color: #243b67;
+    font-weight: bold;
+}
+
+/* DAFTAR PEMINJAMAN AKTIF */
+.loan-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.loan-card {
+    background-color: white;
+    padding: 20px 24px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.loan-card h3 {
+    color: #243b67;
+    margin-bottom: 6px;
+}
+
+.loan-meta {
+    color: #777;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.loan-dates {
+    font-size: 14px;
+    color: #444;
+}
+
+.loan-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.loan-actions .unavailable {
+    margin-bottom: 0;
+}
+
+.return-button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background-color: #238343;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.2s;
+    white-space: nowrap;
+}
+
+.return-button:hover {
+    background-color: #1b6935;
+}
+
+@media (max-width: 768px) {
+    .loan-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
 }
