@@ -248,5 +248,34 @@ window.addEventListener("click", function(event) {
 });
 </script>
 
+<!-- form peminjaman -->
+<div id="borrowModal" class="modal">
+
+    <div class="modal-content">
+
+        <span class="close-borrow">&times;</span>
+
+        <h2>Formulir Peminjaman</h2>
+
+        <p id="borrowBookTitle"></p>
+
+        <form id="borrowForm">
+
+            <label>Tanggal Peminjaman</label>
+            <input type="date" id="borrowDate" required>
+
+            <label>Tanggal Pengembalian</label>
+            <input type="date" id="returnDate" required>
+
+            <button type="submit" class="borrow-button">
+                Konfirmasi Peminjaman
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
 </body>
 </html>
