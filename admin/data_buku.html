@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Buku - BookSpace</title>
+    <link rel="stylesheet" href="data_buku.css">
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- Sidebar Admin -->
+        <aside class="sidebar">
+            <h2>BookSpace</h2>
+
+            <nav>
+                <a href="dashboard_admin.html">Dashboard</a>
+                <a href="data_buku.html" class="active">Buku</a>
+                <a href="data_anggota.html">Anggota</a>
+                <a href="peminjaman.html">Status Peminjaman</a>
+                <a href="laporan.html">Laporan</a>
+                <a href="../index.html">Log Out</a>
+            </nav>
+        </aside>
+
+        <!-- Konten Utama -->
+        <main class="main-content">
+
+            <h1>Daftar Buku</h1>
+
+            <!-- Pencarian Buku -->
+            <div class="search-box">
+                <input type="text" placeholder="Cari buku...">
+                <button type="button">Cari</button>
+            </div>
+
+            <div class="book-layout">
+
+                <!-- Filter Buku -->
+                <aside class="filter-box">
+                    <h2>Filter Buku</h2>
+
+                    <label for="writer">Writer</label>
+                    <input type="text" id="writer"
+                           placeholder="Nama penulis">
+
+                    <label for="year">Year</label>
+                    <input type="number" id="year"
+                           placeholder="Tahun terbit">
+
+                    <label for="category">Categories</label>
+                    <select id="category">
+                        <option value="">Semua Kategori</option>
+                        <option value="novel">Novel</option>
+                        <option value="pendidikan">Pendidikan</option>
+                        <option value="teknologi">Teknologi</option>
+                        <option value="sejarah">Sejarah</option>
+                    </select>
+
+                    <button type="button">Cari</button>
+                </aside>
+
+                <!-- Daftar Buku -->
+                <section class="book-list">
+                    <h2>Buku yang Anda Cari</h2>
+
+                    <div class="book-grid">
+
+                        <div class="book-card">
+                            <div class="book-cover">Buku 1</div>
+                            <p>Judul Buku 1</p>
+                        </div>
+
+                        <div class="book-card">
+                            <div class="book-cover">Buku 2</div>
+                            <p>Judul Buku 2</p>
+                        </div>
+
+                        <div class="book-card">
+                            <div class="book-cover">Buku 3</div>
+                            <p>Judul Buku 3</p>
+                        </div>
+
+                        <div class="book-card">
+                            <div class="book-cover">Buku 4</div>
+                            <p>Judul Buku 4</p>
+                        </div>
+
+                        <div class="book-card">
+                            <div class="book-cover">Buku 5</div>
+                            <p>Judul Buku 5</p>
+                        </div>
+
+                        <div class="book-card">
+                            <div class="book-cover">Buku 6</div>
+                            <p>Judul Buku 6</p>
+                        </div>
+
+                        <div class="book-card">
+                            <div class="book-cover">Buku 7</div>
+                            <p>Judul Buku 7</p>
+                        </div>
+
+                        <div class="book-card">
+                            <div class="book-cover">Buku 8</div>
+                            <p>Judul Buku 8</p>
+                        </div>
+
+                        <div class="book-card">
+                            <div class="book-cover">Buku 9</div>
+                            <p>Judul Buku 9</p>
+                        </div>
+
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+</body>
+</html>
