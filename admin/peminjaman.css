@@ -1,0 +1,145 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f6f4;
+    color: #333;
+}
+
+/* Tata letak utama */
+.container {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Sidebar Admin */
+.sidebar {
+    width: 230px;
+    background-color: #285943;
+    color: white;
+    padding: 25px 15px;
+    flex-shrink: 0;
+}
+
+.sidebar h2 {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.sidebar nav a {
+    display: block;
+    color: white;
+    text-decoration: none;
+    padding: 13px 15px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+}
+
+.sidebar nav a:hover,
+.sidebar nav a.active {
+    background-color: #3d7558;
+}
+
+/* Konten utama */
+.main-content {
+    flex: 1;
+    padding: 30px;
+    min-width: 0;
+}
+
+.main-content h1 {
+    margin-bottom: 25px;
+}
+
+/* Menu status peminjaman */
+.status-menu {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.status-menu button {
+    padding: 11px 25px;
+    border: 1px solid #285943;
+    border-radius: 6px;
+    background-color: white;
+    color: #285943;
+    cursor: pointer;
+}
+
+.status-menu button:hover,
+.status-menu button.active {
+    background-color: #285943;
+    color: white;
+}
+
+/* Wadah tabel */
+.table-container {
+    background-color: white;
+    padding: 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+}
+
+/* Tabel peminjaman */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 550px;
+}
+
+thead {
+    background-color: #285943;
+    color: white;
+}
+
+th,
+td {
+    padding: 16px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+th {
+    font-weight: bold;
+}
+
+tbody tr:hover {
+    background-color: #f4f6f4;
+}
+
+/* Nama buku dan peminjam */
+td strong,
+td span {
+    display: block;
+}
+
+td span {
+    margin-top: 6px;
+    color: #777;
+    font-size: 14px;
+}
+
+/* Tampilan layar kecil */
+@media (max-width: 600px) {
+    .container {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+    }
+
+    .main-content {
+        padding: 20px;
+    }
+
+    .status-menu {
+        flex-wrap: wrap;
+    }
+}
