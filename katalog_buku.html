@@ -3,74 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Katalog Buku - BookSpace</title>
-
     <link rel="stylesheet" href="katalog_buku.css">
 </head>
-
 <body>
 
     <!-- SIDEBAR -->
     <aside class="sidebar">
-
         <h2 class="logo">📚 BookSpace</h2>
-
         <ul class="menu">
-            <li>
-                <a href="dashboard_siswa.html">🏠 Dashboard</a>
-            </li>
-
-            <li class="active">
-                <a href="katalog_buku.html">📖 Katalog Buku</a>
-            </li>
-
-            <li>
-                <a href="#">📚 Peminjaman</a>
-            </li>
-
-            <li>
-                <a href="#">📋 Riwayat</a>
-            </li>
-
-            <li>
-                <a href="#">👤 Profil Saya</a>
-            </li>
+            <li><a href="dashboard_siswa.html">🏠 Dashboard</a></li>
+            <li class="active"><a href="katalog_buku.html">📖 Katalog Buku</a></li>
+            <li><a href="#">📚 Peminjaman</a></li>
+            <li><a href="#">📋 Riwayat</a></li>
+            <li><a href="#">👤 Profil Saya</a></li>
         </ul>
-
         <a href="index.html" class="logout">🚪 Keluar</a>
-
     </aside>
-
 
     <!-- MAIN CONTENT -->
     <main class="main-content">
-
         <header class="header">
             <h1>Katalog Buku</h1>
             <p>Temukan buku favoritmu di BookSpace!</p>
         </header>
 
-
         <!-- SEARCH -->
         <section class="search-section">
-
-            <input
-                type="text"
-                id="searchBook"
-                placeholder="Cari judul buku atau penulis..."
-            >
-
-        
-
+            <input type="text" id="searchBook" placeholder="Cari judul buku atau penulis...">
         </section>
-
 
         <!-- CATEGORY -->
         <section class="category-section">
-
             <h2>Kategori Buku</h2>
-
             <div class="categories">
                 <button class="category active">Semua</button>
                 <button class="category">Novel</button>
@@ -78,15 +43,11 @@
                 <button class="category">Teknologi</button>
                 <button class="category">Sejarah</button>
             </div>
-
         </section>
-
 
         <!-- BOOK LIST -->
         <section class="book-section">
-
             <h2>Daftar Buku</h2>
-
             <div class="book-container">
 
                 <div class="book-card" data-category="Novel"
@@ -108,7 +69,7 @@
                 </div>
 
                 <div class="book-card" data-category="Pendidikan"
-                data-description="Buku yang membahasa perubahan kecil dan kebiasaan baik untuk mencapai hasil yang luar biasa.">
+                    data-description="Buku yang membahas perubahan kecil dan kebiasaan baik untuk mencapai hasil yang luar biasa.">
                     <div class="book-cover cover-three">📘</div>
                     <h3>Atomic Habits</h3>
                     <p>James Clear</p>
@@ -117,7 +78,7 @@
                 </div>
 
                 <div class="book-card" data-category="Novel"
-                data-description="Kisah 6 santri yang belajar tentang perjuangan, persahabatan dan impian pondok di Madani.">
+                    data-description="Kisah 6 santri yang belajar tentang perjuangan, persahabatan dan impian pondok di Madani.">
                     <div class="book-cover cover-four">📙</div>
                     <h3>Negeri 5 Menara</h3>
                     <p>Ahmad Fuadi</p>
@@ -126,160 +87,168 @@
                 </div>
 
             </div>
-
         </section>
-
     </main>
 
     <!-- DETAIL BUKU POPUP -->
-<div id="bookModal" class="modal">
-
-    <div class="modal-content">
-
-        <span class="close-modal">&times;</span>
-
-        <h2 id="modalTitle">Judul Buku</h2>
-
-        <p id="modalAuthor">Penulis</p>
-
-        <p id="modalCategory">Kategori</p>
-
-        <p id="modalStatus">Status</p>
-
-        <p id="modalDescription">Deskripsi Buku</p>
-
-        <button id="borrowButton" class="borrow-button">
-            📚 Pinjam Buku
-        </button>
-
-    </div>
-
-    <!-- form peminjaman -->
-<div id="borrowModal" class="modal">
-
-    <div class="modal-content">
-
-        <span class="close-borrow">&times;</span>
-
-        <h2>Formulir Peminjaman</h2>
-
-        <p id="borrowBookTitle"></p>
-
-        <form id="borrowForm">
-
-            <label>Tanggal Peminjaman</label>
-            <input type="date" id="borrowDate" required>
-
-            <label>Tanggal Pengembalian</label>
-            <input type="date" id="returnDate" required>
-
-            <button type="submit" class="borrow-button">
-                Konfirmasi Peminjaman
+    <div id="bookModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2 id="modalTitle">Judul Buku</h2>
+            <p id="modalAuthor">Penulis</p>
+            <p id="modalCategory">Kategori</p>
+            <p id="modalStatus">Status</p>
+            <p id="modalDescription">Deskripsi Buku</p>
+            <button id="borrowButton" class="borrow-button" type="button">
+                📚 Pinjam Buku
             </button>
-
-        </form>
-
+        </div>
     </div>
 
-</div>
+    <!-- FORM PEMINJAMAN -->
+    <div id="borrowModal" class="modal">
+        <div class="modal-content">
+            <span class="close-borrow">&times;</span>
+            <h2>Formulir Peminjaman</h2>
+            <p id="borrowBookTitle"></p>
 
+            <form id="borrowForm">
+                <label>Tanggal Peminjaman</label>
+                <input type="date" id="borrowDate" required>
 
-</div>
+                <label>Tanggal Pengembalian</label>
+                <input type="date" id="returnDate" required>
 
-   <script>
-    const searchBook = document.getElementById("searchBook");
-    const bookCards = document.querySelectorAll(".book-card");
-    const categories = document.querySelectorAll(".category");
+                <button type="submit" class="borrow-button">
+                    Konfirmasi Peminjaman
+                </button>
+            </form>
+        </div>
+    </div>
 
-    let activeCategory = "Semua";
+    <script>
+        const searchBook = document.getElementById("searchBook");
+        const bookCards = document.querySelectorAll(".book-card");
+        const categories = document.querySelectorAll(".category");
 
-    function filterBooks() {
+        let activeCategory = "Semua";
+        let selectedBookCard = null; // Menyimpan kartu buku yang sedang dipilih
 
-        const keyword = searchBook.value.toLowerCase();
+        // 1. FILTER PENCARIAN & KATEGORI
+        function filterBooks() {
+            const keyword = searchBook.value.toLowerCase();
+
+            bookCards.forEach(function(book) {
+                const title = book.querySelector("h3").textContent.toLowerCase();
+                const author = book.querySelector("p").textContent.toLowerCase();
+                const category = book.dataset.category;
+
+                const matchSearch = title.includes(keyword) || author.includes(keyword);
+                const matchCategory = activeCategory === "Semua" || category === activeCategory;
+
+                book.style.display = (matchSearch && matchCategory) ? "block" : "none";
+            });
+        }
+
+        searchBook.addEventListener("input", filterBooks);
+
+        categories.forEach(function(button) {
+            button.addEventListener("click", function() {
+                categories.forEach(cat => cat.classList.remove("active"));
+                button.classList.add("active");
+                activeCategory = button.textContent.trim();
+                filterBooks();
+            });
+        });
+
+        // 2. MODAL DETAIL BUKU
+        const bookModal = document.getElementById("bookModal");
+        const closeModal = document.querySelector(".close-modal");
+        const borrowButton = document.getElementById("borrowButton");
 
         bookCards.forEach(function(book) {
+            const detailButton = book.querySelector("button");
 
-            const title = book.querySelector("h3").textContent.toLowerCase();
-            const author = book.querySelector("p").textContent.toLowerCase();
-            const category = book.dataset.category;
+            detailButton.addEventListener("click", function() {
+                selectedBookCard = book;
 
-            const matchSearch = title.includes(keyword) || author.includes(keyword);
-            const matchCategory = activeCategory === "Semua" || category === activeCategory;
+                const title = book.querySelector("h3").textContent;
+                const author = book.querySelector("p").textContent;
+                const category = book.dataset.category;
+                const description = book.dataset.description;
+                const statusEl = book.querySelector("span");
+                const status = statusEl.textContent;
 
-            if (matchSearch && matchCategory) {
-                book.style.display = "block";
-            } else {
-                book.style.display = "none";
+                document.getElementById("modalTitle").textContent = title;
+                document.getElementById("modalAuthor").textContent = "Penulis: " + author;
+                document.getElementById("modalCategory").textContent = "Kategori: " + category;
+                document.getElementById("modalStatus").textContent = "Status: " + status;
+                document.getElementById("modalDescription").textContent = description;
+
+                // Nonaktifkan tombol pinjam jika buku sudah dipinjam
+                if (status === "Dipinjam") {
+                    borrowButton.disabled = true;
+                    borrowButton.textContent = "Buku Sedang Dipinjam";
+                } else {
+                    borrowButton.disabled = false;
+                    borrowButton.textContent = "📚 Pinjam Buku";
+                }
+
+                bookModal.style.display = "flex";
+            });
+        });
+
+        closeModal.addEventListener("click", () => bookModal.style.display = "none");
+
+        // 3. MODAL FORM PEMINJAMAN
+        const borrowModal = document.getElementById("borrowModal");
+        const closeBorrow = document.querySelector(".close-borrow");
+        const borrowForm = document.getElementById("borrowForm");
+
+        borrowButton.addEventListener("click", function() {
+            const title = document.getElementById("modalTitle").textContent;
+            document.getElementById("borrowBookTitle").textContent = "Buku: " + title;
+
+            bookModal.style.display = "none";
+            borrowModal.style.display = "flex";
+        });
+
+        closeBorrow.addEventListener("click", () => borrowModal.style.display = "none");
+
+        // Proses submit peminjaman
+        borrowForm.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const borrowDate = document.getElementById("borrowDate").value;
+            const returnDate = document.getElementById("returnDate").value;
+
+            if (returnDate < borrowDate) {
+                alert("Tanggal pengembalian tidak boleh lebih awal dari tanggal peminjaman!");
+                return;
             }
 
+            // Ubah status buku di tampilan kartu
+            if (selectedBookCard) {
+                const statusSpan = selectedBookCard.querySelector("span");
+                statusSpan.textContent = "Dipinjam";
+                statusSpan.className = "unavailable"; // Opsional: sesuaikan dengan class di CSS-mu
+            }
+
+            alert("Peminjaman berhasil dikonfirmasi!");
+            borrowForm.reset();
+            borrowModal.style.display = "none";
         });
 
-    }
-
-    searchBook.addEventListener("input", filterBooks);
-
-    categories.forEach(function(button) {
-
-        button.addEventListener("click", function() {
-
-            categories.forEach(function(category) {
-                category.classList.remove("active");
-            });
-
-            button.classList.add("active");
-
-            activeCategory = button.textContent.trim();
-
-            filterBooks();
-
+        // Tutup modal jika klik di luar area konten
+        window.addEventListener("click", function(event) {
+            if (event.target === bookModal) {
+                bookModal.style.display = "none";
+            }
+            if (event.target === borrowModal) {
+                borrowModal.style.display = "none";
+            }
         });
-
-    });
-
-    //detail buku
-
-const bookModal = document.getElementById("bookModal");
-const closeModal = document.querySelector(".close-modal");
-
-bookCards.forEach(function(book) {
-
-    const detailButton = book.querySelector("button");
-
-    detailButton.addEventListener("click", function() {
-
-        const title = book.querySelector("h3").textContent;
-        const author = book.querySelector("p").textContent;
-        const category = book.dataset.category;
-        const description = book.dataset.description;
-        const status = book.querySelector(".available").textContent;
-
-        document.getElementById("modalTitle").textContent = title;
-        document.getElementById("modalAuthor").textContent = "Penulis: " + author;
-        document.getElementById("modalCategory").textContent = "Kategori: " + category;
-        document.getElementById("modalStatus").textContent = "Status: " + status;
-        document.getElementById("modalDescription").textContent = description;
-
-        bookModal.style.display = "flex";
-
-    });
-
-});
-
-// tutup popup
-closeModal.addEventListener("click", function() {
-    bookModal.style.display = "none";
-});
-
-//tutup ketika klik di luar popup
-window.addEventListener("click", function(event) {
-    if (event.target === bookModal) {
-        bookModal.style.display = "none";
-    }
-});
-
-
-</script>
-
+    </script>
 
 </body>
 </html>
