@@ -413,3 +413,52 @@ body {
         align-items: flex-start;
     }
 }
+
+/* RIWAYAT PEMINJAMAN */
+.history-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 14px;
+}
+
+.returned-badge {
+    display: inline-block;
+    background-color: #e1f7e8;
+    color: #238343;
+    padding: 6px 12px;
+    border-radius: 15px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.reborrow-link {
+    display: inline-block;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background-color: #243b67;
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+    transition: 0.2s;
+    white-space: nowrap;
+}
+
+.reborrow-link:hover {
+    background-color: #3d5b91;
+}
+
+.clear-button {
+    padding: 9px 14px;
+    border: 1px solid #f5c2c7;
+    border-radius: 8px;
+    background-color: #fff5f5;
+    color: #c81e1e;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.clear-button:hover {
+    background-color: #fde8e8;
+}
