@@ -251,3 +251,21 @@ body {
 .close-modal:hover {
     color: #243b67;
 }
+
+/* TOMBOL PEMINJAMAN */
+.borrow-button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 15px;
+    background-color: #243b67;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    transition: 0.3s;
+}
+
+.borrow-button:hover {
+    background-color: #3d5b91;
+}
