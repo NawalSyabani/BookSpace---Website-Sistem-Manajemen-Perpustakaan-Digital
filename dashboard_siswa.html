@@ -1,39 +1,33 @@
 <!DOCTYPE html>
 <html lang="id">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scaled=1.0">
-
-        <tittle>Dashboard - BookSpace</tittle>
-        <link rel="stylesheet" href="dashboard_siswa.css">
-    </head>
-
-    <body>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - BookSpace</title>
+    <link rel="stylesheet" href="dashboard_siswa.css">
+</head>
+<body>
 
     <!-- SIDEBAR -->
     <aside class="sidebar">
-
         <h2 class="logo">📚 BookSpace</h2>
 
         <ul class="menu">
-            <li class="active">🏠 Dashboard</li>
+            <li class="active"><a href="dashboard_siswa.html">🏠 Dashboard</a></li>
             <li><a href="katalog_buku.html">📖 Katalog Buku</a></li>
-            <li>📚 Peminjaman</li>
-            <li>📋 Riwayat</li>
-            <li>👤 Profil Saya</li>
+            <li><a href="peminjaman.html">📚 Peminjaman</a></li>
+            <li><a href="riwayat.html">📋 Riwayat</a></li>
+            <li><a href="profil.html">👤 Profil Saya</a></li>
         </ul>
 
         <a href="index.html" class="logout">🚪 Keluar</a>
-
     </aside>
-
 
     <!-- MAIN CONTENT -->
     <main class="main-content">
 
         <!-- HEADER -->
         <header class="header">
-
             <div>
                 <h2>Dashboard</h2>
                 <p>Selamat datang di BookSpace!</p>
@@ -46,189 +40,146 @@
                     <small>Anggota Perpustakaan</small>
                 </div>
             </div>
-
         </header>
-
 
         <!-- SEARCH -->
         <section class="search-section">
-
             <input
                 type="text"
                 id="searchBook"
                 placeholder="Cari judul buku atau penulis..."
             >
-
-            <button onclick="searchBooks()">Cari Buku</button>
-
+            <button type="button" onclick="searchBooks()">Cari Buku</button>
         </section>
-
 
         <!-- BANNER -->
         <section class="banner">
-
             <div>
                 <h1>Temukan Dunia Baru Melalui Buku!</h1>
-
                 <p>
                     Jelajahi berbagai koleksi buku menarik
                     dan tingkatkan pengetahuanmu bersama BookSpace.
                 </p>
-
-                <a href="#koleksi" class="banner-button">
+                <a href="katalog_buku.html" class="banner-button">
                     Jelajahi Buku
                 </a>
             </div>
-
         </section>
-
 
         <!-- STATISTIK -->
         <section class="statistics">
-
             <div class="stat-card">
                 <h3>📚</h3>
-                <h2>250</h2>
+                <h2 id="totalBooksCount">250</h2>
                 <p>Total Koleksi Buku</p>
             </div>
 
             <div class="stat-card">
                 <h3>📖</h3>
-                <h2>12</h2>
+                <h2 id="activeLoansCount">0</h2>
                 <p>Buku Dipinjam</p>
             </div>
 
             <div class="stat-card">
                 <h3>📋</h3>
-                <h2>8</h2>
+                <h2 id="historyCount">0</h2>
                 <p>Riwayat Peminjaman</p>
             </div>
-
         </section>
-
 
         <!-- KATEGORI -->
         <section class="category-section">
-
             <h2>Kategori Buku</h2>
 
             <div class="categories">
-
                 <div class="category">📚 Novel</div>
                 <div class="category">💻 Teknologi</div>
                 <div class="category">🎓 Pendidikan</div>
                 <div class="category">🌍 Sejarah</div>
                 <div class="category">🔬 Sains</div>
-
             </div>
-
         </section>
-
 
         <!-- REKOMENDASI BUKU -->
         <section class="book-section" id="koleksi">
-
             <h2>Rekomendasi Buku</h2>
 
             <div class="book-container">
-
                 <div class="book-card">
-
                     <div class="book-cover cover-one">
                         <h3>Laskar Pelangi</h3>
                     </div>
-
                     <h3>Laskar Pelangi</h3>
                     <p>Andrea Hirata</p>
                     <span class="available">Tersedia</span>
-
-                    <button class="borrow-button">
+                    <button type="button" class="borrow-button">
                         Pinjam Buku
                     </button>
-
                 </div>
 
-
                 <div class="book-card">
-
                     <div class="book-cover cover-two">
                         <h3>Bumi Manusia</h3>
                     </div>
-
                     <h3>Bumi Manusia</h3>
                     <p>Pramoedya Ananta Toer</p>
                     <span class="available">Tersedia</span>
-
-                    <button class="borrow-button">
+                    <button type="button" class="borrow-button">
                         Pinjam Buku
                     </button>
-
                 </div>
 
-
                 <div class="book-card">
-
                     <div class="book-cover cover-three">
                         <h3>Atomic Habits</h3>
                     </div>
-
                     <h3>Atomic Habits</h3>
                     <p>James Clear</p>
                     <span class="available">Tersedia</span>
-
-                    <button class="borrow-button">
+                    <button type="button" class="borrow-button">
                         Pinjam Buku
                     </button>
-
                 </div>
 
-
                 <div class="book-card">
-
                     <div class="book-cover cover-four">
                         <h3>Negeri 5 Menara</h3>
                     </div>
-
                     <h3>Negeri 5 Menara</h3>
                     <p>Ahmad Fuadi</p>
                     <span class="available">Tersedia</span>
-
-                    <button class="borrow-button">
+                    <button type="button" class="borrow-button">
                         Pinjam Buku
                     </button>
-
                 </div>
-
             </div>
-
         </section>
 
     </main>
 
-
     <!-- JAVASCRIPT -->
     <script>
+        const STORAGE_KEY = "bookspace_loans";
+
+        function updateDashboardStats() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            const loans = raw ? JSON.parse(raw) : [];
+
+            const activeCount = loans.filter(item => item.status === "Dipinjam").length;
+            const returnedCount = loans.filter(item => item.status === "Dikembalikan").length;
+
+            document.getElementById("activeLoansCount").textContent = activeCount;
+            document.getElementById("historyCount").textContent = returnedCount;
+        }
 
         function searchBooks() {
-
-            let input = document
-                .getElementById("searchBook")
-                .value.toLowerCase();
-
-            let books = document.querySelectorAll(".book-card");
+            const input = document.getElementById("searchBook").value.toLowerCase();
+            const books = document.querySelectorAll(".book-card");
 
             books.forEach(function(book) {
-
-                let title = book.innerText.toLowerCase();
-
-                if (title.includes(input)) {
-                    book.style.display = "block";
-                } else {
-                    book.style.display = "none";
-                }
-
+                const text = book.innerText.toLowerCase();
+                book.style.display = text.includes(input) ? "block" : "none";
             });
-
         }
 
         document.getElementById("searchBook")
@@ -236,13 +187,12 @@
 
         document.querySelectorAll(".borrow-button")
             .forEach(function(button) {
-
                 button.addEventListener("click", function() {
-                    alert("Fitur peminjaman akan segera tersedia!");
+                    window.location.href = "katalog_buku.html";
                 });
-
             });
 
+        updateDashboardStats();
     </script>
-   </body>
+</body>
 </html>

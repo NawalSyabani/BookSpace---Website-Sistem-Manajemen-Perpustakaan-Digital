@@ -19,6 +19,8 @@ body {
     background-color: #243b55;
     color: white;
     position: fixed;
+    left: 0;
+    top: 0;
     padding: 25px 20px;
 }
 
@@ -32,14 +34,22 @@ body {
 }
 
 .menu li {
-    padding: 15px;
     margin-bottom: 10px;
-    cursor: pointer;
     border-radius: 8px;
+    overflow: hidden;
 }
 
-.menu li:hover,
-.menu li.active {
+.menu li a {
+    display: block;
+    padding: 15px;
+    color: white;
+    text-decoration: none;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.menu li a:hover,
+.menu li.active a {
     background-color: #3e5f82;
 }
 
@@ -55,6 +65,7 @@ body {
 
 .main-content {
     margin-left: 240px;
+    width: calc(100% - 240px);
     padding: 30px;
 }
 
@@ -109,6 +120,10 @@ body {
     cursor: pointer;
 }
 
+.search-section button:hover {
+    background-color: #3e5f82;
+}
+
 
 /* BANNER */
 
@@ -118,7 +133,6 @@ body {
         #243b55,
         #52789e
     );
-
     color: white;
     padding: 45px;
     border-radius: 15px;
@@ -143,6 +157,10 @@ body {
     border-radius: 8px;
     text-decoration: none;
     font-weight: bold;
+}
+
+.banner-button:hover {
+    background-color: #eef3f8;
 }
 
 
@@ -196,6 +214,7 @@ body {
     padding: 15px 25px;
     border-radius: 10px;
     cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
 }
 
 .category:hover {
@@ -297,6 +316,7 @@ body {
 
     .main-content {
         margin-left: 180px;
+        width: calc(100% - 180px);
         padding: 15px;
     }
 
