@@ -89,7 +89,8 @@
 
             <div class="book-container">
 
-                <div class="book-card" data-category="Novel">
+                <div class="book-card" data-category="Novel"
+                    data-description="Kisah persahabatan dan perjuangan lima anak dari Belitung dalam meraih cita-cita.">
                     <div class="book-cover cover-one">📕</div>
                     <h3>Laskar Pelangi</h3>
                     <p>Andrea Hirata</p>
@@ -97,7 +98,8 @@
                     <button>Detail Buku</button>
                 </div>
 
-                <div class="book-card" data-category="Novel">
+                <div class="book-card" data-category="Novel"
+                    data-description="Petualangan Raib dan teman-temannya menjelajahi dunia paralel yang penuh misteri.">
                     <div class="book-cover cover-two">📗</div>
                     <h3>Bumi</h3>
                     <p>Tere Liye</p>
@@ -105,7 +107,8 @@
                     <button>Detail Buku</button>
                 </div>
 
-                <div class="book-card" data-category="Pendidikan">
+                <div class="book-card" data-category="Pendidikan"
+                data-description="Buku yang membahasa perubahan kecil dan kebiasaan baik untuk mencapai hasil yang luar biasa.">
                     <div class="book-cover cover-three">📘</div>
                     <h3>Atomic Habits</h3>
                     <p>James Clear</p>
@@ -113,7 +116,8 @@
                     <button>Detail Buku</button>
                 </div>
 
-                <div class="book-card" data-category="Novel">
+                <div class="book-card" data-category="Novel"
+                data-description="Kisah 6 santri yang belajar tentang perjuangan, persahabatan dan impian pondok di Madani.">
                     <div class="book-cover cover-four">📙</div>
                     <h3>Negeri 5 Menara</h3>
                     <p>Ahmad Fuadi</p>
@@ -126,6 +130,27 @@
         </section>
 
     </main>
+
+    <!-- DETAIL BUKU POPUP -->
+<div id="bookModal" class="modal">
+
+    <div class="modal-content">
+
+        <span class="close-modal">&times;</span>
+
+        <h2 id="modalTitle">Judul Buku</h2>
+
+        <p id="modalAuthor">Penulis</p>
+
+        <p id="modalCategory">Kategori</p>
+
+        <p id="modalStatus">Status</p>
+
+        <p id="modalDescription">Deskripsi Buku</p>
+
+    </div>
+
+</div>
 
    <script>
     const searchBook = document.getElementById("searchBook");
@@ -176,6 +201,43 @@
         });
 
     });
+
+const bookModal = document.getElementById("bookModal");
+const closeModal = document.querySelector(".close-modal");
+
+bookCards.forEach(function(book) {
+
+    const detailButton = book.querySelector("button");
+
+    detailButton.addEventListener("click", function() {
+
+        const title = book.querySelector("h3").textContent;
+        const author = book.querySelector("p").textContent;
+        const category = book.dataset.category;
+        const description = book.dataset.description;
+        const status = book.querySelector(".available").textContent;
+
+        document.getElementById("modalTitle").textContent = title;
+        document.getElementById("modalAuthor").textContent = "Penulis: " + author;
+        document.getElementById("modalCategory").textContent = "Kategori: " + category;
+        document.getElementById("modalStatus").textContent = "Status: " + status;
+        document.getElementById("modalDescription").textContent = description;
+
+        bookModal.style.display = "flex";
+
+    });
+
+});
+
+closeModal.addEventListener("click", function() {
+    bookModal.style.display = "none";
+});
+
+window.addEventListener("click", function(event) {
+    if (event.target === bookModal) {
+        bookModal.style.display = "none";
+    }
+});
 </script>
 
 </body>
