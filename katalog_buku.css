@@ -269,3 +269,32 @@ body {
 .borrow-button:hover {
     background-color: #3d5b91;
 }
+
+/* FORM PEMINJAMAN */
+
+.close-borrow {
+    position: absolute;
+    right: 20px;
+    top: 10px;
+    font-size: 28px;
+    cursor: pointer;
+    color: #777;
+}
+
+#borrowForm {
+    margin-top: 20px;
+}
+
+#borrowForm label {
+    display: block;
+    margin-bottom: 8px;
+    color: #333;
+}
+
+#borrowForm input {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 18px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+}
