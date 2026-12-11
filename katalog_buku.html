@@ -3,153 +3,336 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Katalog Buku - BookSpace</title>
-
     <link rel="stylesheet" href="katalog_buku.css">
 </head>
-
 <body>
 
     <!-- SIDEBAR -->
     <aside class="sidebar">
-
         <h2 class="logo">📚 BookSpace</h2>
-
         <ul class="menu">
-            <li>
-                <a href="dashboard_siswa.html">🏠 Dashboard</a>
-            </li>
-
-            <li class="active">
-                <a href="katalog_buku.html">📖 Katalog Buku</a>
-            </li>
-
-            <li>
-                <a href="#">📚 Peminjaman</a>
-            </li>
-
-            <li>
-                <a href="#">📋 Riwayat</a>
-            </li>
-
-            <li>
-                <a href="#">👤 Profil Saya</a>
-            </li>
+            <li><a href="dashboard_siswa.html">🏠 Dashboard</a></li>
+            <li class="active"><a href="katalog_buku.html">📖 Katalog Buku</a></li>
+            <li><a href="peminjaman.html">📚 Peminjaman</a></li>
+            <li><a href="riwayat.html">📋 Riwayat</a></li>
+            <li><a href="profil.html">👤 Profil Saya</a></li>
         </ul>
-
         <a href="index.html" class="logout">🚪 Keluar</a>
-
     </aside>
-
 
     <!-- MAIN CONTENT -->
     <main class="main-content">
-
         <header class="header">
             <h1>Katalog Buku</h1>
             <p>Temukan buku favoritmu di BookSpace!</p>
         </header>
 
-
         <!-- SEARCH -->
         <section class="search-section">
-
-            <input
-                type="text"
-                id="searchBook"
-                placeholder="Cari judul buku atau penulis..."
-            >
-
-        
-
+            <input type="text" id="searchBook" placeholder="Cari judul buku atau penulis...">
         </section>
-
 
         <!-- CATEGORY -->
         <section class="category-section">
-
             <h2>Kategori Buku</h2>
-
             <div class="categories">
-                <button class="category active">Semua</button>
-                <button class="category">Novel</button>
-                <button class="category">Pendidikan</button>
-                <button class="category">Teknologi</button>
-                <button class="category">Sejarah</button>
+                <button class="category active" type="button">Semua</button>
+                <button class="category" type="button">Novel</button>
+                <button class="category" type="button">Pendidikan</button>
+                <button class="category" type="button">Teknologi</button>
+                <button class="category" type="button">Sejarah</button>
             </div>
-
         </section>
-
 
         <!-- BOOK LIST -->
         <section class="book-section">
-
             <h2>Daftar Buku</h2>
-
             <div class="book-container">
 
-                <div class="book-card">
+                <div class="book-card" data-category="Novel"
+                    data-description="Kisah persahabatan dan perjuangan lima anak dari Belitung dalam meraih cita-cita.">
                     <div class="book-cover cover-one">📕</div>
                     <h3>Laskar Pelangi</h3>
                     <p>Andrea Hirata</p>
                     <span class="available">Tersedia</span>
-                    <button>Detail Buku</button>
+                    <button type="button">Detail Buku</button>
                 </div>
 
-                <div class="book-card">
+                <div class="book-card" data-category="Novel"
+                    data-description="Petualangan Raib dan teman-temannya menjelajahi dunia paralel yang penuh misteri.">
                     <div class="book-cover cover-two">📗</div>
                     <h3>Bumi</h3>
                     <p>Tere Liye</p>
                     <span class="available">Tersedia</span>
-                    <button>Detail Buku</button>
+                    <button type="button">Detail Buku</button>
                 </div>
 
-                <div class="book-card">
+                <div class="book-card" data-category="Pendidikan"
+                    data-description="Buku yang membahas perubahan kecil dan kebiasaan baik untuk mencapai hasil yang luar biasa.">
                     <div class="book-cover cover-three">📘</div>
                     <h3>Atomic Habits</h3>
                     <p>James Clear</p>
                     <span class="available">Tersedia</span>
-                    <button>Detail Buku</button>
+                    <button type="button">Detail Buku</button>
                 </div>
 
-                <div class="book-card">
+                <div class="book-card" data-category="Novel"
+                    data-description="Kisah 6 santri yang belajar tentang perjuangan, persahabatan dan impian pondok di Madani.">
                     <div class="book-cover cover-four">📙</div>
                     <h3>Negeri 5 Menara</h3>
                     <p>Ahmad Fuadi</p>
                     <span class="available">Tersedia</span>
-                    <button>Detail Buku</button>
+                    <button type="button">Detail Buku</button>
+                </div>
+
+                <div class="book-card" data-category="Teknologi"
+                    data-description="Pengantar dasar logika pemrograman, struktur data, dan cara berpikir sistematis menyelesaikan masalah.">
+                    <div class="book-cover cover-five">💻</div>
+                    <h3>Dasar Pemrograman Modern</h3>
+                    <p>Budi Raharjo</p>
+                    <span class="available">Tersedia</span>
+                    <button type="button">Detail Buku</button>
+                </div>
+
+                <div class="book-card" data-category="Sejarah"
+                    data-description="Catatan perjalanan sejarah Nusantara dari masa kerajaan klasik hingga era kemerdekaan Indonesia.">
+                    <div class="book-cover cover-six">🏛️</div>
+                    <h3>Jejak Sejarah Nusantara</h3>
+                    <p>Sartono Kartodirdjo</p>
+                    <span class="available">Tersedia</span>
+                    <button type="button">Detail Buku</button>
                 </div>
 
             </div>
 
+            <p id="emptyMessage" class="empty-message" style="display: none;">
+                Buku tidak ditemukan. Coba kata kunci atau kategori lain.
+            </p>
         </section>
-
     </main>
 
+    <!-- DETAIL BUKU POPUP -->
+    <div id="bookModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2 id="modalTitle">Judul Buku</h2>
+            <p id="modalAuthor">Penulis</p>
+            <p id="modalCategory">Kategori</p>
+            <p id="modalStatus">Status</p>
+            <p id="modalDescription">Deskripsi Buku</p>
+            <button id="borrowButton" class="borrow-button" type="button">
+                📚 Pinjam Buku
+            </button>
+        </div>
+    </div>
+
+    <!-- FORM PEMINJAMAN -->
+    <div id="borrowModal" class="modal">
+        <div class="modal-content">
+            <span class="close-borrow">&times;</span>
+            <h2>Formulir Peminjaman</h2>
+            <p id="borrowBookTitle"></p>
+
+            <form id="borrowForm">
+                <label for="borrowDate">Tanggal Peminjaman</label>
+                <input type="date" id="borrowDate" required>
+
+                <label for="returnDate">Tanggal Pengembalian (Maks. 7 hari)</label>
+                <input type="date" id="returnDate" required>
+
+                <button type="submit" class="borrow-button">
+                    Konfirmasi Peminjaman
+                </button>
+            </form>
+        </div>
+    </div>
+
     <script>
-    const searchBook = document.getElementById("searchBook");
-    const bookCards = document.querySelectorAll(".book-card");
+        const STORAGE_KEY = "bookspace_loans";
+        const MAX_LOAN_DAYS = 7;
 
-    searchBook.addEventListener("input", function() {
+        const searchBook = document.getElementById("searchBook");
+        const bookCards = document.querySelectorAll(".book-card");
+        const categories = document.querySelectorAll(".category");
+        const emptyMessage = document.getElementById("emptyMessage");
 
-        const keyword = searchBook.value.toLowerCase();
+        let activeCategory = "Semua";
+        let selectedBook = null;
 
-        bookCards.forEach(function(book) {
+        function getLoans() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            return raw ? JSON.parse(raw) : [];
+        }
 
-            const title = book.querySelector("h3").textContent.toLowerCase();
-            const author = book.querySelector("p").textContent.toLowerCase();
+        function saveLoans(loans) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(loans));
+        }
 
-            if (title.includes(keyword) || author.includes(keyword)) {
-                book.style.display = "block";
-            } else {
-                book.style.display = "none";
-            }
+        function syncBookStatuses() {
+            const loans = getLoans();
+            const activeTitles = loans
+                .filter(item => item.status === "Dipinjam")
+                .map(item => item.title.toLowerCase());
 
+            bookCards.forEach(card => {
+                const title = card.querySelector("h3").textContent.trim().toLowerCase();
+                const statusEl = card.querySelector("span");
+
+                if (activeTitles.includes(title)) {
+                    statusEl.textContent = "Dipinjam";
+                    statusEl.className = "unavailable";
+                } else {
+                    statusEl.textContent = "Tersedia";
+                    statusEl.className = "available";
+                }
+            });
+        }
+
+        // 1. FILTER PENCARIAN & KATEGORI
+        function filterBooks() {
+            const keyword = searchBook.value.toLowerCase().trim();
+            let visibleCount = 0;
+
+            bookCards.forEach(function(book) {
+                const title = book.querySelector("h3").textContent.toLowerCase();
+                const author = book.querySelector("p").textContent.toLowerCase();
+                const category = book.dataset.category;
+
+                const matchSearch = title.includes(keyword) || author.includes(keyword);
+                const matchCategory = activeCategory === "Semua" || category === activeCategory;
+
+                if (matchSearch && matchCategory) {
+                    book.style.display = "block";
+                    visibleCount++;
+                } else {
+                    book.style.display = "none";
+                }
+            });
+
+            emptyMessage.style.display = visibleCount === 0 ? "block" : "none";
+        }
+
+        searchBook.addEventListener("input", filterBooks);
+
+        categories.forEach(function(button) {
+            button.addEventListener("click", function() {
+                categories.forEach(cat => cat.classList.remove("active"));
+                button.classList.add("active");
+                activeCategory = button.textContent.trim();
+                filterBooks();
+            });
         });
 
-    });
-</script>
+        // 2. MODAL DETAIL BUKU
+        const bookModal = document.getElementById("bookModal");
+        const closeModal = document.querySelector(".close-modal");
+        const borrowButton = document.getElementById("borrowButton");
+
+        bookCards.forEach(function(book) {
+            const detailButton = book.querySelector("button");
+
+            detailButton.addEventListener("click", function() {
+                const title = book.querySelector("h3").textContent.trim();
+                const author = book.querySelector("p").textContent.trim();
+                const category = book.dataset.category;
+                const description = book.dataset.description;
+                const status = book.querySelector("span").textContent.trim();
+
+                selectedBook = { title, author, category, description, status };
+
+                document.getElementById("modalTitle").textContent = title;
+                document.getElementById("modalAuthor").textContent = "Penulis: " + author;
+                document.getElementById("modalCategory").textContent = "Kategori: " + category;
+                document.getElementById("modalStatus").textContent = "Status: " + status;
+                document.getElementById("modalDescription").textContent = description;
+
+                if (status === "Dipinjam") {
+                    borrowButton.disabled = true;
+                    borrowButton.textContent = "Buku Sedang Dipinjam";
+                } else {
+                    borrowButton.disabled = false;
+                    borrowButton.textContent = "📚 Pinjam Buku";
+                }
+
+                bookModal.style.display = "flex";
+            });
+        });
+
+        closeModal.addEventListener("click", () => bookModal.style.display = "none");
+
+        // 3. MODAL FORM PEMINJAMAN & SIMPAN LOCALSTORAGE
+        const borrowModal = document.getElementById("borrowModal");
+        const closeBorrow = document.querySelector(".close-borrow");
+        const borrowForm = document.getElementById("borrowForm");
+        const borrowDateInput = document.getElementById("borrowDate");
+        const returnDateInput = document.getElementById("returnDate");
+
+        borrowButton.addEventListener("click", function() {
+            if (!selectedBook) return;
+
+            const today = new Date().toISOString().split("T")[0];
+            borrowDateInput.value = today;
+            returnDateInput.value = "";
+
+            document.getElementById("borrowBookTitle").textContent = "Buku: " + selectedBook.title;
+            bookModal.style.display = "none";
+            borrowModal.style.display = "flex";
+        });
+
+        closeBorrow.addEventListener("click", () => borrowModal.style.display = "none");
+
+        borrowForm.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const borrowDate = borrowDateInput.value;
+            const returnDate = returnDateInput.value;
+
+            if (returnDate < borrowDate) {
+                alert("Tanggal pengembalian tidak boleh lebih awal dari tanggal peminjaman!");
+                return;
+            }
+
+            const start = new Date(borrowDate);
+            const end = new Date(returnDate);
+            const diffDays = Math.round((end - start) / (1000 * 60 * 60 * 24));
+
+            if (diffDays > MAX_LOAN_DAYS) {
+                alert(`Durasi peminjaman maksimal ${MAX_LOAN_DAYS} hari.`);
+                return;
+            }
+
+            const loans = getLoans();
+            loans.push({
+                id: Date.now(),
+                title: selectedBook.title,
+                author: selectedBook.author,
+                category: selectedBook.category,
+                borrowDate,
+                returnDate,
+                returnedDate: null,
+                status: "Dipinjam"
+            });
+
+            saveLoans(loans);
+            syncBookStatuses();
+
+            alert("Peminjaman berhasil dikonfirmasi! Cek menu Peminjaman untuk mengelola buku.");
+            borrowForm.reset();
+            borrowModal.style.display = "none";
+        });
+
+        window.addEventListener("click", function(event) {
+            if (event.target === bookModal) {
+                bookModal.style.display = "none";
+            }
+            if (event.target === borrowModal) {
+                borrowModal.style.display = "none";
+            }
+        });
+
+        syncBookStatuses();
+    </script>
 
 </body>
 </html>
