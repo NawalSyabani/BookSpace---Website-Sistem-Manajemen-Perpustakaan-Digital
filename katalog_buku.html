@@ -148,6 +148,10 @@
 
         <p id="modalDescription">Deskripsi Buku</p>
 
+        <button id="borrowButton" class="borrow-button">
+            📚 Pinjam Buku
+        </button>
+
     </div>
 
 </div>
@@ -202,6 +206,8 @@
 
     });
 
+    //detail buku
+
 const bookModal = document.getElementById("bookModal");
 const closeModal = document.querySelector(".close-modal");
 
@@ -229,10 +235,12 @@ bookCards.forEach(function(book) {
 
 });
 
+// tutup popup
 closeModal.addEventListener("click", function() {
     bookModal.style.display = "none";
 });
 
+//tutup ketika klik di luar popup
 window.addEventListener("click", function(event) {
     if (event.target === bookModal) {
         bookModal.style.display = "none";
