@@ -39,32 +39,44 @@
                     <div class="bar-chart">
 
                         <div class="bar-item">
-                            <div class="bar" style="height: 40%;"></div>
+                            <div class="bar" style="height: 40%;">
+                                <small>40%</small>
+                            </div>
                             <span>Mei</span>
                         </div>
 
                         <div class="bar-item">
-                            <div class="bar" style="height: 85%;"></div>
+                            <div class="bar" style="height: 85%;">
+                                <small>85%</small>
+                            </div>
                             <span>Juni</span>
                         </div>
 
                         <div class="bar-item">
-                            <div class="bar" style="height: 80%;"></div>
+                            <div class="bar" style="height: 80%;">
+                                <small>80%</small>
+                            </div>
                             <span>Juli</span>
                         </div>
 
                         <div class="bar-item">
-                            <div class="bar" style="height: 40%;"></div>
+                            <div class="bar" style="height: 40%;">
+                                <small>40%</small>
+                            </div>
                             <span>Agustus</span>
                         </div>
 
                         <div class="bar-item">
-                            <div class="bar" style="height: 65%;"></div>
+                            <div class="bar" style="height: 65%;">
+                                <small>65%</small>
+                            </div>
                             <span>September</span>
                         </div>
 
                         <div class="bar-item">
-                            <div class="bar" style="height: 90%;"></div>
+                            <div class="bar" style="height: 90%;">
+                                <small>90%</small>
+                            </div>
                             <span>Oktober</span>
                         </div>
 
@@ -73,18 +85,18 @@
 
                 <!-- Diagram Lingkaran 1 -->
                 <div class="chart-box">
-                    <h2>Status peminjaman berdasarkan bulan</h2>
+                    <h2>Status Peminjaman Berdasarkan Bulan</h2>
                     <p>Persentase peminjaman berdasarkan bulan</p>
 
                     <div class="pie-chart pie-month"></div>
 
                     <div class="chart-legend">
-                        <span>Mei</span>
-                        <span>Juni</span>
-                        <span>Juli</span>
-                        <span>Agustus</span>
-                        <span>September</span>
-                        <span>Oktober</span>
+                        <span><i class="dot m-mei"></i>Mei</span>
+                        <span><i class="dot m-juni"></i>Juni</span>
+                        <span><i class="dot m-juli"></i>Juli</span>
+                        <span><i class="dot m-agustus"></i>Agustus</span>
+                        <span><i class="dot m-september"></i>September</span>
+                        <span><i class="dot m-oktober"></i>Oktober</span>
                     </div>
                 </div>
 
@@ -93,12 +105,12 @@
                     <h2>Status Peminjaman</h2>
                     <p>Perbandingan status peminjaman buku</p>
 
-                    <div class="pie-chart pie-status"></div>
+                    <div class="pie-chart pie-status" id="statusPieChart"></div>
 
                     <div class="chart-legend">
-                        <span>Dipinjam</span>
-                        <span>Dikembalikan</span>
-                        <span>Terlambat</span>
+                        <span><i class="dot s-dipinjam"></i>Dipinjam (<strong id="countDipinjam">0</strong>)</span>
+                        <span><i class="dot s-dikembalikan"></i>Dikembalikan (<strong id="countDikembalikan">0</strong>)</span>
+                        <span><i class="dot s-terlambat"></i>Terlambat (<strong id="countTerlambat">0</strong>)</span>
                     </div>
                 </div>
 
@@ -106,6 +118,60 @@
 
         </main>
     </div>
+
+    <script>
+        const LOANS_KEY = "bookspace_loans";
+
+        function updateStatusSummary() {
+            const raw = localStorage.getItem(LOANS_KEY);
+            const loans = raw ? JSON.parse(raw) : [];
+            const today = new Date().toISOString().split("T")[0];
+
+            let dipinjam = 0;
+            let dikembalikan = 0;
+            let terlambat = 0;
+
+            loans.forEach(item => {
+                if (item.status === "Dikembalikan" || item.status === "Kembali") {
+                    dikembalikan++;
+                } else {
+                    dipinjam++;
+                    if (item.returnDate && item.returnDate < today) {
+                        terlambat++;
+                    }
+                }
+            });
+
+            // Jika belum ada data di localStorage, tampilkan nilai awal contoh
+            if (loans.length === 0) {
+                dipinjam = 2;
+                dikembalikan = 2;
+                terlambat = 0;
+            }
+
+            document.getElementById("countDipinjam").textContent = dipinjam;
+            document.getElementById("countDikembalikan").textContent = dikembalikan;
+            document.getElementById("countTerlambat").textContent = terlambat;
+
+            const total = dipinjam + dikembalikan + terlambat;
+            const pieEl = document.getElementById("statusPieChart");
+
+            if (total > 0 && pieEl) {
+                const pDipinjam = (dipinjam / total) * 100;
+                const pDikembalikan = (dikembalikan / total) * 100;
+                const stop1 = pDipinjam.toFixed(1);
+                const stop2 = (pDipinjam + pDikembalikan).toFixed(1);
+
+                pieEl.style.background = `conic-gradient(
+                    #f0ad4e 0% ${stop1}%,
+                    #285943 ${stop1}% ${stop2}%,
+                    #c63b3b ${stop2}% 100%
+                )`;
+            }
+        }
+
+        updateStatusSummary();
+    </script>
 
 </body>
 </html>

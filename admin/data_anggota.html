@@ -32,7 +32,6 @@
 
             <!-- Tabel Anggota -->
             <section class="table-container">
-
                 <table>
                     <thead>
                         <tr>
@@ -45,60 +44,8 @@
                             <th>Hapus</th>
                         </tr>
                     </thead>
-
-                    <tbody>
-                        <tr>
-                            <td>01</td>
-                            <td>Andi</td>
-                            <td>andi@email.com</td>
-                            <td>Mahasiswa</td>
-                            <td>Aktif</td>
-                            <td><button class="edit-btn">Edit</button></td>
-                            <td><button class="delete-btn">Hapus</button></td>
-                        </tr>
-
-                        <tr>
-                            <td>02</td>
-                            <td>Budi</td>
-                            <td>budi@email.com</td>
-                            <td>Pelajar</td>
-                            <td>Aktif</td>
-                            <td><button class="edit-btn">Edit</button></td>
-                            <td><button class="delete-btn">Hapus</button></td>
-                        </tr>
-
-                        <tr>
-                            <td>03</td>
-                            <td>Citra</td>
-                            <td>citra@email.com</td>
-                            <td>Mahasiswa</td>
-                            <td>Aktif</td>
-                            <td><button class="edit-btn">Edit</button></td>
-                            <td><button class="delete-btn">Hapus</button></td>
-                        </tr>
-
-                        <tr>
-                            <td>04</td>
-                            <td>Dina</td>
-                            <td>dina@email.com</td>
-                            <td>Pelajar</td>
-                            <td>Nonaktif</td>
-                            <td><button class="edit-btn">Edit</button></td>
-                            <td><button class="delete-btn">Hapus</button></td>
-                        </tr>
-
-                        <tr>
-                            <td>05</td>
-                            <td>Rina</td>
-                            <td>rina@email.com</td>
-                            <td>Mahasiswa</td>
-                            <td>Aktif</td>
-                            <td><button class="edit-btn">Edit</button></td>
-                            <td><button class="delete-btn">Hapus</button></td>
-                        </tr>
-                    </tbody>
+                    <tbody id="memberTableBody"></tbody>
                 </table>
-
             </section>
 
         </main>
@@ -106,30 +53,27 @@
 
     <!-- Form Edit Anggota -->
     <div class="modal" id="editModal">
-
         <div class="modal-content">
-
             <h2>Edit Data Anggota</h2>
 
             <form id="editForm">
-
-                <label>ID Anggota</label>
+                <label for="editId">ID Anggota</label>
                 <input type="text" id="editId" readonly>
 
-                <label>Nama</label>
+                <label for="editNama">Nama</label>
                 <input type="text" id="editNama" required>
 
-                <label>Email</label>
+                <label for="editEmail">Email</label>
                 <input type="email" id="editEmail" required>
 
-                <label>Profesi</label>
+                <label for="editProfesi">Profesi</label>
                 <select id="editProfesi">
                     <option value="Mahasiswa">Mahasiswa</option>
                     <option value="Pelajar">Pelajar</option>
                     <option value="Umum">Umum</option>
                 </select>
 
-                <label>Status</label>
+                <label for="editStatus">Status</label>
                 <select id="editStatus">
                     <option value="Aktif">Aktif</option>
                     <option value="Nonaktif">Nonaktif</option>
@@ -139,100 +83,147 @@
                     <button type="submit" class="save-btn">Simpan</button>
                     <button type="button" class="cancel-btn" id="closeModal">Batal</button>
                 </div>
-
             </form>
-
         </div>
-
     </div>
 
-    <!-- JavaScript Edit dan Hapus -->
     <script>
+        const MEMBERS_KEY = "bookspace_members";
 
-        // Mengambil elemen form edit
-        const editButtons = document.querySelectorAll(".edit-btn");
+        const defaultMembers = [
+            { id: "01", nama: "Andi", email: "andi@email.com", profesi: "Mahasiswa", status: "Aktif" },
+            { id: "02", nama: "Budi", email: "budi@email.com", profesi: "Pelajar", status: "Aktif" },
+            { id: "03", nama: "Citra", email: "citra@email.com", profesi: "Mahasiswa", status: "Aktif" },
+            { id: "04", nama: "Dina", email: "dina@email.com", profesi: "Pelajar", status: "Nonaktif" },
+            { id: "05", nama: "Rina", email: "rina@email.com", profesi: "Mahasiswa", status: "Aktif" }
+        ];
+
+        const memberTableBody = document.getElementById("memberTableBody");
         const editModal = document.getElementById("editModal");
         const editForm = document.getElementById("editForm");
         const closeModal = document.getElementById("closeModal");
 
-        let selectedRow;
+        let editingId = null;
 
-        // Fungsi membuka form edit
-        editButtons.forEach(button => {
-            button.addEventListener("click", function () {
+        function getMembers() {
+            const raw = localStorage.getItem(MEMBERS_KEY);
+            if (!raw) {
+                localStorage.setItem(MEMBERS_KEY, JSON.stringify(defaultMembers));
+                return [...defaultMembers];
+            }
+            return JSON.parse(raw);
+        }
 
-                selectedRow = this.closest("tr");
+        function saveMembers(members) {
+            localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
+        }
 
-                document.getElementById("editId").value =
-                    selectedRow.cells[0].textContent;
+        function renderMembers() {
+            const members = getMembers();
+            memberTableBody.innerHTML = "";
 
-                document.getElementById("editNama").value =
-                    selectedRow.cells[1].textContent;
+            if (members.length === 0) {
+                memberTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 20px;">Belum ada data anggota.</td>
+                    </tr>
+                `;
+                return;
+            }
 
-                document.getElementById("editEmail").value =
-                    selectedRow.cells[2].textContent;
+            members.forEach(member => {
+                const tr = document.createElement("tr");
+                const statusClass = member.status === "Aktif" ? "status-aktif" : "status-nonaktif";
 
-                document.getElementById("editProfesi").value =
-                    selectedRow.cells[3].textContent;
+                tr.innerHTML = `
+                    <td>${member.id}</td>
+                    <td>${member.nama}</td>
+                    <td>${member.email}</td>
+                    <td>${member.profesi}</td>
+                    <td><span class="${statusClass}">${member.status}</span></td>
+                    <td><button type="button" class="edit-btn" data-id="${member.id}">Edit</button></td>
+                    <td><button type="button" class="delete-btn" data-id="${member.id}">Hapus</button></td>
+                `;
 
-                document.getElementById("editStatus").value =
-                    selectedRow.cells[4].textContent;
-
-                editModal.style.display = "flex";
+                memberTableBody.appendChild(tr);
             });
-        });
 
-        // Fungsi menyimpan perubahan data anggota
+            attachRowEvents();
+        }
+
+        function attachRowEvents() {
+            document.querySelectorAll(".edit-btn").forEach(button => {
+                button.addEventListener("click", function () {
+                    const id = this.dataset.id;
+                    const member = getMembers().find(item => item.id === id);
+                    if (!member) return;
+
+                    editingId = id;
+                    document.getElementById("editId").value = member.id;
+                    document.getElementById("editNama").value = member.nama;
+                    document.getElementById("editEmail").value = member.email;
+                    document.getElementById("editProfesi").value = member.profesi;
+                    document.getElementById("editStatus").value = member.status;
+
+                    editModal.style.display = "flex";
+                });
+            });
+
+            document.querySelectorAll(".delete-btn").forEach(button => {
+                button.addEventListener("click", function () {
+                    const id = this.dataset.id;
+                    const members = getMembers();
+                    const target = members.find(item => item.id === id);
+                    if (!target) return;
+
+                    const konfirmasi = confirm(`Apakah kamu yakin ingin menghapus anggota ${target.nama}?`);
+                    if (konfirmasi) {
+                        const updated = members.filter(item => item.id !== id);
+                        saveMembers(updated);
+                        renderMembers();
+                        alert("Data anggota berhasil dihapus!");
+                    }
+                });
+            });
+        }
+
         editForm.addEventListener("submit", function (event) {
-
             event.preventDefault();
+            if (!editingId) return;
 
-            selectedRow.cells[1].textContent =
-                document.getElementById("editNama").value;
+            const members = getMembers().map(member => {
+                if (member.id === editingId) {
+                    return {
+                        ...member,
+                        nama: document.getElementById("editNama").value.trim(),
+                        email: document.getElementById("editEmail").value.trim(),
+                        profesi: document.getElementById("editProfesi").value,
+                        status: document.getElementById("editStatus").value
+                    };
+                }
+                return member;
+            });
 
-            selectedRow.cells[2].textContent =
-                document.getElementById("editEmail").value;
-
-            selectedRow.cells[3].textContent =
-                document.getElementById("editProfesi").value;
-
-            selectedRow.cells[4].textContent =
-                document.getElementById("editStatus").value;
-
+            saveMembers(members);
+            renderMembers();
             editModal.style.display = "none";
-
+            editingId = null;
             alert("Data anggota berhasil diperbarui!");
-
         });
 
-        // Fungsi menutup form edit
         closeModal.addEventListener("click", function () {
             editModal.style.display = "none";
+            editingId = null;
         });
 
-        // Fungsi menghapus data anggota
-        const deleteButtons = document.querySelectorAll(".delete-btn");
-
-        deleteButtons.forEach(button => {
-            button.addEventListener("click", function () {
-
-                const selectedRow = this.closest("tr");
-                const namaAnggota = selectedRow.cells[1].textContent;
-
-                const konfirmasi = confirm(
-                    "Apakah kamu yakin ingin menghapus anggota " +
-                    namaAnggota + "?"
-                );
-
-                if (konfirmasi) {
-                    selectedRow.remove();
-
-                    alert("Data anggota berhasil dihapus!");
-                }
-
-            });
+        editModal.addEventListener("click", function (event) {
+            if (event.target === editModal) {
+                editModal.style.display = "none";
+                editingId = null;
+            }
         });
 
+        renderMembers();
     </script>
 
 </body>

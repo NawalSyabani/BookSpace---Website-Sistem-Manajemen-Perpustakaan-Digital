@@ -1,4 +1,3 @@
-
 * {
     margin: 0;
     padding: 0;
@@ -38,6 +37,7 @@ body {
     padding: 13px 15px;
     margin-bottom: 8px;
     border-radius: 6px;
+    transition: 0.2s;
 }
 
 .sidebar nav a:hover,
@@ -70,6 +70,7 @@ body {
     background-color: white;
     color: #285943;
     cursor: pointer;
+    transition: 0.2s;
 }
 
 .status-menu button:hover,
@@ -83,6 +84,7 @@ body {
     background-color: white;
     padding: 20px;
     border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
     overflow-x: auto;
 }
 
@@ -90,7 +92,7 @@ body {
 table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 550px;
+    min-width: 650px;
 }
 
 thead {
@@ -103,6 +105,7 @@ td {
     padding: 16px;
     text-align: left;
     border-bottom: 1px solid #eee;
+    vertical-align: middle;
 }
 
 th {
@@ -114,15 +117,53 @@ tbody tr:hover {
 }
 
 /* Nama buku dan peminjam */
-td strong,
-td span {
+td:first-child strong {
     display: block;
+    color: #222;
 }
 
-td span {
+td:first-child span {
+    display: block;
     margin-top: 6px;
     color: #777;
     font-size: 14px;
+}
+
+/* Badge status peminjaman */
+.status-dipinjam {
+    display: inline-block;
+    background-color: #fff3cd;
+    color: #856404;
+    padding: 5px 12px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.status-kembali {
+    display: inline-block;
+    background-color: #dcf3e4;
+    color: #1f6e3a;
+    padding: 5px 12px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* Tombol tandai kembali */
+.return-btn {
+    padding: 8px 14px;
+    background-color: #285943;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.return-btn:hover {
+    background-color: #3d7558;
 }
 
 /* Tampilan layar kecil */

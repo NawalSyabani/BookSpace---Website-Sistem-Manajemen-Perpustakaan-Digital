@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookSpace - Login Admin</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="logo">
+                <span class="logo-icon">📚</span>
+                <h1>BookSpace</h1>
+            </div>
+
+            <h2>Login Admin</h2>
+            <p class="subtitle">Masuk ke panel pengelolaan perpustakaan digital.</p>
+
+            <form id="adminLoginForm">
+                <div class="form-group">
+                    <label for="email">Email Admin</label>
+                    <input type="email" id="email" placeholder="Masukkan email admin" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Masukkan password" required>
+                </div>
+
+                <button type="submit">Login Admin</button>
+            </form>
+
+            <p class="register-text">
+                Belum punya akun admin? <a href="register.html">Daftar Admin</a>
+            </p>
+            <p class="register-text">
+                Bukan admin? <a href="index.html">Login Siswa</a>
+            </p>
+
+            <div class="footer">
+                <p>BookSpace Digital Library - Portal Admin</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SESSION_KEY = "bookspace_current_user";
+        const USERS_KEY = "bookspace_users";
+        const ADMIN_HOME = "dashboard_admin.html";
+
+        document.getElementById("adminLoginForm").addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const email = document.getElementById("email").value.trim().toLowerCase();
+            const password = document.getElementById("password").value;
+
+            const raw = localStorage.getItem(USERS_KEY);
+            const users = raw ? JSON.parse(raw) : [];
+
+            const adminUser = users.find(
+                u => u.email.toLowerCase() === email && u.password === password && u.role === "admin"
+            );
+
+            // Akun bawaan darurat untuk uji coba cepat jika belum daftar admin
+            const isDefaultAdmin = email === "admin@bookspace.id" && password === "123";
+
+            if (!adminUser && !isDefaultAdmin) {
+                alert("Akun admin tidak ditemukan atau password salah!");
+                return;
+            }
+
+            localStorage.setItem(SESSION_KEY, JSON.stringify({
+                name: adminUser ? adminUser.name : "Admin BookSpace",
+                email: email,
+                role: "admin"
+            }));
+
+            window.location.href = ADMIN_HOME;
+        });
+    </script>
+</body>
+</html>

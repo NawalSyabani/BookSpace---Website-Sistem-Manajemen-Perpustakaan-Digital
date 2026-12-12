@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale 1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Register - BookSpace</title>
 
@@ -11,7 +11,7 @@
 </head>
 
 <body>
-      <div class="login-container">
+    <div class="login-container">
 
         <div class="login-card register-card">
 
@@ -34,7 +34,6 @@
 
                 <div class="form-group">
                     <label for="nama">Nama Lengkap</label>
-
                     <input
                         type="text"
                         id="nama"
@@ -45,7 +44,6 @@
 
                 <div class="form-group">
                     <label for="email">Email</label>
-
                     <input
                         type="email"
                         id="email"
@@ -56,7 +54,6 @@
 
                 <div class="form-group">
                     <label for="username">Username</label>
-
                     <input
                         type="text"
                         id="username"
@@ -67,7 +64,6 @@
 
                 <div class="form-group">
                     <label for="password">Password</label>
-
                     <input
                         type="password"
                         id="password"
@@ -79,7 +75,6 @@
 
                 <div class="form-group">
                     <label for="konfirmasi">Konfirmasi Password</label>
-
                     <input
                         type="password"
                         id="konfirmasi"
@@ -108,26 +103,45 @@
     </div>
 
     <script>
+        const USERS_KEY = "bookspace_users";
         const form = document.getElementById("registerForm");
 
-        form.addEventListener("submit", function(event) {
-
+        form.addEventListener("submit", function (event) {
             event.preventDefault();
 
-            const password =
-                document.getElementById("password").value;
-
-            const konfirmasi =
-                document.getElementById("konfirmasi").value;
+            const nama = document.getElementById("nama").value.trim();
+            const email = document.getElementById("email").value.trim().toLowerCase();
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value;
+            const konfirmasi = document.getElementById("konfirmasi").value;
 
             if (password !== konfirmasi) {
                 alert("Password dan konfirmasi password tidak sama!");
                 return;
             }
 
-            alert("Pendaftaran berhasil divalidasi!");
+            const raw = localStorage.getItem(USERS_KEY);
+            const users = raw ? JSON.parse(raw) : [];
 
+            const sudahAda = users.some(u => u.email.toLowerCase() === email);
+            if (sudahAda) {
+                alert("Email sudah terdaftar! Silakan gunakan email lain atau login.");
+                return;
+            }
+
+            users.push({
+                name: nama,
+                email: email,
+                username: username,
+                password: password,
+                role: "siswa"
+            });
+
+            localStorage.setItem(USERS_KEY, JSON.stringify(users));
+            alert("Akun siswa berhasil dibuat! Silakan login.");
+            window.location.href = "index.html";
         });
     </script>
 </body>
+
 </html>
