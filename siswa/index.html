@@ -23,7 +23,7 @@
                 Silakan login untuk mengakses perpustakaan digital.
             </p>
 
-            <form action="login.php" method="post">
+            <form id="loginForm">
 
                 <div class="form-group">
                     <label for="email">Email</label>
@@ -45,6 +45,14 @@
                         required>
                 </div>
 
+                <div class="form-group">
+                    <label for="role">Masuk Sebagai</label>
+                    <select id="role" name="role">
+                        <option value="siswa">Siswa</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+
                 <button type="submit">Login</button>
 
             </form>
@@ -60,6 +68,69 @@
 
         </div>
     </div>
+
+    <script>
+        const SESSION_KEY = "bookspace_current_user";
+        const USERS_KEY = "bookspace_users";
+
+        // Ubah target halaman siswa ini sesuai nama file dashboard/katalog siswa di folder utama kamu
+        const STUDENT_HOME = "dashboard_siswa.html";
+        const ADMIN_HOME = "admin/dashboard_admin.html";
+
+        const defaultUsers = [
+            {
+                name: "Admin BookSpace",
+                email: "admin@bookspace.id",
+                password: "123",
+                role: "admin"
+            },
+            {
+                name: "Siswa BookSpace",
+                email: "siswa@bookspace.id",
+                password: "123",
+                role: "siswa"
+            }
+        ];
+
+        function getUsers() {
+            const raw = localStorage.getItem(USERS_KEY);
+            if (!raw) {
+                localStorage.setItem(USERS_KEY, JSON.stringify(defaultUsers));
+                return [...defaultUsers];
+            }
+            return JSON.parse(raw);
+        }
+
+        document.getElementById("loginForm").addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const email = document.getElementById("email").value.trim().toLowerCase();
+            const password = document.getElementById("password").value;
+            const selectedRole = document.getElementById("role").value;
+
+            const users = getUsers();
+            const matchedUser = users.find(
+                u => u.email.toLowerCase() === email && u.password === password
+            );
+
+            // Jika akun ditemukan di daftar pengguna, pakai role akun tersebut;
+            // jika belum terdaftar, ikuti peran yang dipilih di dropdown agar tetap mudah diuji.
+            const activeRole = matchedUser ? matchedUser.role : selectedRole;
+            const activeName = matchedUser ? matchedUser.name : email.split("@")[0];
+
+            localStorage.setItem(SESSION_KEY, JSON.stringify({
+                name: activeName,
+                email: email,
+                role: activeRole
+            }));
+
+            if (activeRole === "admin") {
+                window.location.href = ADMIN_HOME;
+            } else {
+                window.location.href = STUDENT_HOME;
+            }
+        });
+    </script>
 
 </body>
 </html>
