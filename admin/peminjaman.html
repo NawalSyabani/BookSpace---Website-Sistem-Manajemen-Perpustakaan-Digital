@@ -30,10 +30,10 @@
             <h1>Status Peminjaman</h1>
 
             <!-- Pilihan Status -->
-            <div class="status-menu">
-                <button type="button" class="active">Semua</button>
-                <button type="button">Dipinjam</button>
-                <button type="button">Kembali</button>
+            <div class="status-menu" id="statusMenu">
+                <button type="button" class="active" data-status="Semua">Semua</button>
+                <button type="button" data-status="Dipinjam">Dipinjam</button>
+                <button type="button" data-status="Kembali">Kembali</button>
             </div>
 
             <!-- Tabel Peminjaman -->
@@ -45,52 +45,160 @@
                             <th>Buku &amp; Peminjam</th>
                             <th>Tanggal Pinjam</th>
                             <th>Kembali</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
                         </tr>
                     </thead>
 
-                    <tbody>
-                        <tr>
-                            <td>
-                                <strong>Dasar Pemrograman</strong>
-                                <span>Andi Saputra</span>
-                            </td>
-                            <td>10 Desember 2026</td>
-                            <td>17 Desember 2026</td>
-                        </tr>
-
-                        <tr>
-                            <td>
-                                <strong>Belajar HTML dan CSS</strong>
-                                <span>Budi Santoso</span>
-                            </td>
-                            <td>11 Desember 2026</td>
-                            <td>18 Desember 2026</td>
-                        </tr>
-
-                        <tr>
-                            <td>
-                                <strong>Pengantar Teknologi Informasi</strong>
-                                <span>Citra Amelia</span>
-                            </td>
-                            <td>8 Desember 2026</td>
-                            <td>15 Desember 2026</td>
-                        </tr>
-
-                        <tr>
-                            <td>
-                                <strong>Algoritma dan Pemrograman</strong>
-                                <span>Dina Putri</span>
-                            </td>
-                            <td>5 Desember 2026</td>
-                            <td>12 Desember 2026</td>
-                        </tr>
-                    </tbody>
+                    <tbody id="loanTableBody"></tbody>
                 </table>
 
             </section>
 
         </main>
     </div>
+
+    <script>
+        const LOANS_KEY = "bookspace_loans";
+
+        const defaultLoans = [
+            {
+                id: "L-01",
+                title: "Dasar Pemrograman",
+                borrower: "Andi Saputra",
+                borrowDate: "10 Desember 2026",
+                returnDate: "17 Desember 2026",
+                status: "Dipinjam"
+            },
+            {
+                id: "L-02",
+                title: "Belajar HTML dan CSS",
+                borrower: "Budi Santoso",
+                borrowDate: "11 Desember 2026",
+                returnDate: "18 Desember 2026",
+                status: "Dipinjam"
+            },
+            {
+                id: "L-03",
+                title: "Pengantar Teknologi Informasi",
+                borrower: "Citra Amelia",
+                borrowDate: "8 Desember 2026",
+                returnDate: "15 Desember 2026",
+                status: "Kembali"
+            },
+            {
+                id: "L-04",
+                title: "Algoritma dan Pemrograman",
+                borrower: "Dina Putri",
+                borrowDate: "5 Desember 2026",
+                returnDate: "12 Desember 2026",
+                status: "Kembali"
+            }
+        ];
+
+        const statusButtons = document.querySelectorAll("#statusMenu button");
+        const loanTableBody = document.getElementById("loanTableBody");
+        let currentFilter = "Semua";
+
+        function normalizeLoans() {
+            const raw = localStorage.getItem(LOANS_KEY);
+            const savedLoans = raw ? JSON.parse(raw) : [];
+
+            const formattedSaved = savedLoans.map((item, idx) => ({
+                id: item.id || `LOCAL-${idx + 1}`,
+                title: item.title || "Judul Buku",
+                borrower: item.borrower || "Anggota BookSpace",
+                borrowDate: item.borrowDate || "-",
+                returnDate: item.returnDate || "-",
+                status: item.status === "Dikembalikan" ? "Kembali" : (item.status || "Dipinjam")
+            }));
+
+            return [...formattedSaved, ...defaultLoans];
+        }
+
+        function renderLoans() {
+            const allLoans = normalizeLoans();
+            const filtered = currentFilter === "Semua"
+                ? allLoans
+                : allLoans.filter(loan => loan.status === currentFilter);
+
+            loanTableBody.innerHTML = "";
+
+            if (filtered.length === 0) {
+                loanTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 20px;">
+                            Tidak ada data peminjaman dengan status "${currentFilter}".
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filtered.forEach((loan, index) => {
+                const tr = document.createElement("tr");
+                const isBorrowed = loan.status === "Dipinjam";
+                const badgeClass = isBorrowed ? "status-dipinjam" : "status-kembali";
+
+                tr.innerHTML = `
+                    <td>
+                        <strong>${loan.title}</strong>
+                        <span>${loan.borrower}</span>
+                    </td>
+                    <td>${loan.borrowDate}</td>
+                    <td>${loan.returnDate}</td>
+                    <td><span class="${badgeClass}">${loan.status}</span></td>
+                    <td>
+                        ${isBorrowed
+                            ? `<button type="button" class="return-btn" data-index="${index}" data-id="${loan.id}">Tandai Kembali</button>`
+                            : `<span>Selesai</span>`
+                        }
+                    </td>
+                `;
+
+                loanTableBody.appendChild(tr);
+            });
+
+            attachReturnButtons();
+        }
+
+        function attachReturnButtons() {
+            document.querySelectorAll(".return-btn").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    const id = this.dataset.id;
+                    const raw = localStorage.getItem(LOANS_KEY);
+                    const savedLoans = raw ? JSON.parse(raw) : [];
+
+                    const foundIndex = savedLoans.findIndex(item => item.id === id);
+                    if (foundIndex !== -1) {
+                        savedLoans[foundIndex].status = "Dikembalikan";
+                        savedLoans[foundIndex].returnedDate = new Date().toISOString().split("T")[0];
+                        localStorage.setItem(LOANS_KEY, JSON.stringify(savedLoans));
+                        renderLoans();
+                        alert("Status peminjaman diperbarui menjadi Kembali!");
+                    } else {
+                        const row = this.closest("tr");
+                        const statusCell = row.cells[3];
+                        const actionCell = row.cells[4];
+                        statusCell.innerHTML = `<span class="status-kembali">Kembali</span>`;
+                        actionCell.innerHTML = `<span>Selesai</span>`;
+                        alert("Status peminjaman diperbarui menjadi Kembali!");
+                    }
+                });
+            });
+        }
+
+        statusButtons.forEach(button => {
+            button.addEventListener("click", function () {
+                statusButtons.forEach(btn => btn.classList.remove("active"));
+                this.classList.add("active");
+                currentFilter = this.dataset.status;
+                renderLoans();
+            });
+        });
+
+        renderLoans();
+    </script>
 
 </body>
 </html>
