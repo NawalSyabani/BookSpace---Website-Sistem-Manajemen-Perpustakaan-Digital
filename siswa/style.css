@@ -137,3 +137,28 @@ button:hover {
         font-size: 26px;
     }
 }
+
+/* REGISTER PAGE */
+
+.register-card {
+    max-width: 460px;
+}
+
+/* Jarak antar input register */
+.register-card .form-group {
+    margin-bottom: 16px;
+}
+
+/* Tombol daftar */
+.register-card button {
+    margin-top: 5px;
+}
+
+/* Tampilan register di HP */
+@media (max-width: 480px) {
+
+    .register-card {
+        padding: 28px 22px;
+    }
+
+}
