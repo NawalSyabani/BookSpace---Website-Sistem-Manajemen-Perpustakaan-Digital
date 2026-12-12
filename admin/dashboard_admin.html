@@ -29,30 +29,38 @@
         <!-- Konten Utama Dashboard -->
         <main class="main-content">
 
-            <h1>Dashboard Admin</h1>
-            <p>Selamat datang di halaman Admin BookSpace.</p>
+            <div class="page-header">
+                <div>
+                    <h1>Dashboard Admin</h1>
+                    <p>Selamat datang di halaman Admin BookSpace.</p>
+                </div>
+                <div class="quick-actions">
+                    <a href="data_buku.html" class="btn-primary">+ Kelola Buku</a>
+                    <a href="peminjaman.html" class="btn-secondary">Cek Peminjaman</a>
+                </div>
+            </div>
 
             <!-- Ringkasan Data -->
             <section class="summary">
 
                 <div class="card">
                     <h3>Total Buku</h3>
-                    <p>000</p>
+                    <p id="totalBooks">6</p>
                 </div>
 
                 <div class="card">
                     <h3>Anggota</h3>
-                    <p>000</p>
+                    <p id="totalMembers">1</p>
                 </div>
 
                 <div class="card">
                     <h3>Peminjaman</h3>
-                    <p>00</p>
+                    <p id="activeLoans">0</p>
                 </div>
 
                 <div class="card">
                     <h3>Terlambat</h3>
-                    <p>0</p>
+                    <p id="lateLoans">0</p>
                 </div>
 
             </section>
@@ -61,13 +69,13 @@
             <section class="statistics">
                 <h2>Statistik Peminjaman</h2>
 
-                <div class="chart-placeholder">
-                    <div class="bar">Jan</div>
-                    <div class="bar">Feb</div>
-                    <div class="bar">Mar</div>
-                    <div class="bar">Apr</div>
-                    <div class="bar">Mei</div>
-                    <div class="bar">Jun</div>
+                <div class="chart-placeholder" id="monthlyChart">
+                    <div class="bar" data-month="Jan" data-count="12"><span>Jan</span><small>12</small></div>
+                    <div class="bar" data-month="Feb" data-count="18"><span>Feb</span><small>18</small></div>
+                    <div class="bar" data-month="Mar" data-count="15"><span>Mar</span><small>15</small></div>
+                    <div class="bar" data-month="Apr" data-count="22"><span>Apr</span><small>22</small></div>
+                    <div class="bar" data-month="Mei" data-count="19"><span>Mei</span><small>19</small></div>
+                    <div class="bar" data-month="Jun" data-count="25"><span>Jun</span><small>25</small></div>
                 </div>
             </section>
 
@@ -75,7 +83,7 @@
             <section class="activities">
                 <h2>Aktivitas Terbaru</h2>
 
-                <ul>
+                <ul id="activityList">
                     <li>Anggota melakukan pendaftaran.</li>
                     <li>Anggota melakukan peminjaman buku.</li>
                     <li>Anggota melakukan pengembalian buku.</li>
@@ -85,6 +93,40 @@
 
         </main>
     </div>
+
+    <script>
+        const LOANS_KEY = "bookspace_loans";
+
+        function getLoans() {
+            const raw = localStorage.getItem(LOANS_KEY);
+            return raw ? JSON.parse(raw) : [];
+        }
+
+        function updateAdminDashboard() {
+            const loans = getLoans();
+            const active = loans.filter(item => item.status === "Dipinjam");
+            const today = new Date().toISOString().split("T")[0];
+
+            const lateCount = active.filter(item => item.returnDate && item.returnDate < today).length;
+
+            document.getElementById("activeLoans").textContent = active.length;
+            document.getElementById("lateLoans").textContent = lateCount;
+
+            if (loans.length > 0) {
+                const activityList = document.getElementById("activityList");
+                const latestItems = [...loans].reverse().slice(0, 4);
+
+                activityList.innerHTML = latestItems.map(item => {
+                    if (item.status === "Dikembalikan") {
+                        return `<li>Buku "<strong>${item.title}</strong>" telah dikembalikan (${item.returnedDate || "-"}).</li>`;
+                    }
+                    return `<li>Buku "<strong>${item.title}</strong>" sedang dipinjam (jatuh tempo: ${item.returnDate || "-"}).</li>`;
+                }).join("");
+            }
+        }
+
+        updateAdminDashboard();
+    </script>
 
 </body>
 </html>
