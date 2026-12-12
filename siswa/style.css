@@ -10,7 +10,8 @@ body {
     color: #263c31;
 }
 
-.login-container {
+.login-container,
+.register-container {
     min-height: 100vh;
     display: flex;
     justify-content: center;
@@ -18,7 +19,8 @@ body {
     padding: 20px;
 }
 
-.login-card {
+.login-card,
+.register-card {
     background: white;
     width: 100%;
     max-width: 420px;
@@ -42,7 +44,8 @@ body {
     margin-top: 8px;
 }
 
-.login-card h2 {
+.login-card h2,
+.register-card h2 {
     text-align: center;
     margin-bottom: 10px;
     font-size: 24px;
@@ -102,20 +105,23 @@ button:hover {
     background: #244737;
 }
 
-.register-text {
+.register-text,
+.login-text {
     text-align: center;
     margin-top: 22px;
     font-size: 14px;
     color: #777;
 }
 
-.register-text a {
+.register-text a,
+.login-text a {
     color: #315b45;
     font-weight: bold;
     text-decoration: none;
 }
 
-.register-text a:hover {
+.register-text a:hover,
+.login-text a:hover {
     text-decoration: underline;
 }
 
@@ -128,37 +134,26 @@ button:hover {
     font-size: 12px;
 }
 
+/* REGISTER PAGE */
+.register-card {
+    max-width: 460px;
+}
+
+.register-card .form-group {
+    margin-bottom: 16px;
+}
+
+.register-card button {
+    margin-top: 5px;
+}
+
 @media (max-width: 480px) {
-    .login-card {
+    .login-card,
+    .register-card {
         padding: 28px 22px;
     }
 
     .logo h1 {
         font-size: 26px;
     }
-}
-
-/* REGISTER PAGE */
-
-.register-card {
-    max-width: 460px;
-}
-
-/* Jarak antar input register */
-.register-card .form-group {
-    margin-bottom: 16px;
-}
-
-/* Tombol daftar */
-.register-card button {
-    margin-top: 5px;
-}
-
-/* Tampilan register di HP */
-@media (max-width: 480px) {
-
-    .register-card {
-        padding: 28px 22px;
-    }
-
 }
