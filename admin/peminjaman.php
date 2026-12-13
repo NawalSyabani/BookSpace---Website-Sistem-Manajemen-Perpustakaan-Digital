@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -6,11 +5,11 @@ require_once __DIR__ . "/../config/koneksi.php";
 
 // Periksa akses admin
 if (!isset($_SESSION["id_anggota"])) {
-    header("Location: ../siswa/index.html");
+    header("Location: ../auth/index.php");
     exit;
 }
 
-if (($_SESSION["role"] ?? "") !== "admin") {
+if (strtolower($_SESSION["role"] ?? "") !== "admin") {
     die("Akses ditolak. Akun ini bukan admin.");
 }
 
@@ -151,7 +150,7 @@ if (isset($stmt)) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tes Status Peminjaman - BookSpace</title>
+    <title>Status Peminjaman - BookSpace</title>
     <link rel="stylesheet" href="peminjaman.css">
 </head>
 <body>
@@ -163,12 +162,12 @@ if (isset($stmt)) {
         <h2>BookSpace</h2>
 
         <nav>
-            <a href="dashboard_admin.html">Dashboard</a>
+            <a href="dashboard_admin.php">Dashboard</a>
             <a href="data_buku.php">Buku</a>
             <a href="data_anggota.php">Anggota</a>
             <a href="peminjaman.php" class="active">Status Peminjaman</a>
             <a href="laporan.php">Laporan</a>
-            <a href="../siswa/logout.php">Log Out</a>
+            <a href="logout.php">Log Out</a>
         </nav>
     </aside>
 

@@ -1,3 +1,72 @@
+
+<?php
+session_start();
+
+require_once __DIR__ . "/../config/koneksi.php";
+
+$pesan = "";
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $nama = trim($_POST["nama"]);
+    $email = trim($_POST["email"]);
+    $username = trim($_POST["username"]);
+    $password = $_POST["password"];
+    $konfirmasi = $_POST["konfirmasi"];
+
+    // Memeriksa kesamaan password
+    if ($password !== $konfirmasi) {
+        $pesan = "Password dan konfirmasi password tidak sama!";
+    } else {
+
+        // Memeriksa apakah email sudah terdaftar
+        $cek = $conn->prepare(
+            "SELECT id_anggota FROM anggota WHERE Email = ?"
+        );
+
+        $cek->bind_param("s", $email);
+        $cek->execute();
+        $hasil = $cek->get_result();
+
+        if ($hasil->num_rows > 0) {
+            $pesan = "Email sudah terdaftar!";
+        } else {
+
+            // Mengenkripsi password
+            $password_hash = password_hash($password, PASSWORD_DEFAULT);
+
+            // Menyimpan anggota baru
+            $stmt = $conn->prepare(
+                "INSERT INTO anggota (Nama, Email, Username, Password, Role)
+                 VALUES (?, ?, ?, ?, 'siswa')"
+            );
+
+            $stmt->bind_param(
+                "ssss",
+                $nama,
+                $email,
+                $username,
+                $password_hash
+            );
+
+            if ($stmt->execute()) {
+                echo "<script>
+                    alert('Akun berhasil dibuat! Silakan login.');
+                    window.location.href = 'index.php';
+                </script>";
+                exit;
+            } else {
+                $pesan = "Pendaftaran gagal. Silakan coba lagi.";
+            }
+
+            $stmt->close();
+        }
+
+        $cek->close();
+    }
+}
+?>
+
 <!DOCTYPE html>
 <html lang="id">
 
@@ -15,13 +84,11 @@
 
         <div class="login-card register-card">
 
-            <!-- Logo BookSpace -->
             <div class="logo">
                 <span class="logo-icon">📚</span>
                 <h1>BookSpace</h1>
             </div>
 
-            <!-- Judul Register -->
             <h2>Buat Akun Baru</h2>
 
             <p class="subtitle">
@@ -29,8 +96,13 @@
                 perpustakaan digital BookSpace.
             </p>
 
-            <!-- Form Register -->
-            <form id="registerForm">
+            <?php if ($pesan !== ""): ?>
+                <p style="color: red;">
+                    <?= htmlspecialchars($pesan) ?>
+                </p>
+            <?php endif; ?>
+
+            <form id="registerForm" method="POST" action="">
 
                 <div class="form-group">
                     <label for="nama">Nama Lengkap</label>
@@ -88,10 +160,9 @@
 
             </form>
 
-            <!-- Link kembali ke Login -->
             <p class="register-text">
                 Sudah memiliki akun?
-                <a href="index.html">Login</a>
+                <a href="index.php">Login</a>
             </p>
 
             <div class="footer">
@@ -99,49 +170,7 @@
             </div>
 
         </div>
-
     </div>
-
-    <script>
-        const USERS_KEY = "bookspace_users";
-        const form = document.getElementById("registerForm");
-
-        form.addEventListener("submit", function (event) {
-            event.preventDefault();
-
-            const nama = document.getElementById("nama").value.trim();
-            const email = document.getElementById("email").value.trim().toLowerCase();
-            const username = document.getElementById("username").value.trim();
-            const password = document.getElementById("password").value;
-            const konfirmasi = document.getElementById("konfirmasi").value;
-
-            if (password !== konfirmasi) {
-                alert("Password dan konfirmasi password tidak sama!");
-                return;
-            }
-
-            const raw = localStorage.getItem(USERS_KEY);
-            const users = raw ? JSON.parse(raw) : [];
-
-            const sudahAda = users.some(u => u.email.toLowerCase() === email);
-            if (sudahAda) {
-                alert("Email sudah terdaftar! Silakan gunakan email lain atau login.");
-                return;
-            }
-
-            users.push({
-                name: nama,
-                email: email,
-                username: username,
-                password: password,
-                role: "siswa"
-            });
-
-            localStorage.setItem(USERS_KEY, JSON.stringify(users));
-            alert("Akun siswa berhasil dibuat! Silakan login.");
-            window.location.href = "index.html";
-        });
-    </script>
 </body>
 
 </html>

@@ -1,3 +1,53 @@
+<?php
+session_start();
+
+// Cek apakah sudah login dan berperan sebagai admin
+if (!isset($_SESSION["id_anggota"]) || strtolower($_SESSION["role"] ?? "") !== "admin") {
+    header("Location: ../auth/index.php");
+    exit;
+}
+
+require_once __DIR__ . "/../config/koneksi.php";
+
+$namaAdmin = $_SESSION["nama"] ?? "Admin";
+
+// Nilai awal (fallback jika query belum disesuaikan dengan nama tabel/kolom)
+$totalBooks   = 6;
+$totalMembers = 1;
+$activeLoans  = 0;
+$lateLoans    = 0;
+
+// 1. Hitung total buku (sesuaikan nama tabel jika bukan 'buku')
+if ($resBooks = $conn->query("SELECT COUNT(*) AS total FROM buku")) {
+    if ($row = $resBooks->fetch_assoc()) {
+        $totalBooks = (int) $row["total"];
+    }
+    $resBooks->free();
+}
+
+// 2. Hitung total anggota siswa
+if ($resMembers = $conn->query("SELECT COUNT(*) AS total FROM anggota WHERE LOWER(Role) = 'siswa'")) {
+    if ($row = $resMembers->fetch_assoc()) {
+        $totalMembers = (int) $row["total"];
+    }
+    $resMembers->free();
+}
+
+// 3. Hitung peminjaman aktif & terlambat (sesuaikan nama tabel & kolom jika berbeda)
+if ($resActive = $conn->query("SELECT COUNT(*) AS total FROM peminjaman WHERE Status = 'Dipinjam'")) {
+    if ($row = $resActive->fetch_assoc()) {
+        $activeLoans = (int) $row["total"];
+    }
+    $resActive->free();
+}
+
+if ($resLate = $conn->query("SELECT COUNT(*) AS total FROM peminjaman WHERE Status = 'Dipinjam' AND Tanggal_Kembali < CURDATE()")) {
+    if ($row = $resLate->fetch_assoc()) {
+        $lateLoans = (int) $row["total"];
+    }
+    $resLate->free();
+}
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -17,12 +67,12 @@
             <h2>BookSpace</h2>
 
             <nav>
-                <a href="dashboard_admin.html" class="active">Dashboard</a>
-                <a href="data_buku.html">Buku</a>
-                <a href="data_anggota.html">Anggota</a>
+                <a href="dashboard_admin.php" class="active">Dashboard</a>
+                <a href="data_buku.php">Buku</a>
+                <a href="data_anggota.php">Anggota</a>
                 <a href="peminjaman.php">Status Peminjaman</a>
-                <a href="laporan.html">Laporan</a>
-                <a href="../index.html">Log Out</a>
+                <a href="laporan.php">Laporan</a>
+                <a href="logout.php">Log Out</a>
             </nav>
         </aside>
 
@@ -32,10 +82,10 @@
             <div class="page-header">
                 <div>
                     <h1>Dashboard Admin</h1>
-                    <p>Selamat datang di halaman Admin BookSpace.</p>
+                    <p>Selamat datang, <strong><?= htmlspecialchars($namaAdmin) ?></strong>, di halaman Admin BookSpace.</p>
                 </div>
                 <div class="quick-actions">
-                    <a href="data_buku.html" class="btn-primary">+ Kelola Buku</a>
+                    <a href="data_buku.php" class="btn-primary">+ Kelola Buku</a>
                     <a href="peminjaman.php" class="btn-secondary">Cek Peminjaman</a>
                 </div>
             </div>
@@ -45,22 +95,22 @@
 
                 <div class="card">
                     <h3>Total Buku</h3>
-                    <p id="totalBooks">6</p>
+                    <p id="totalBooks"><?= $totalBooks ?></p>
                 </div>
 
                 <div class="card">
                     <h3>Anggota</h3>
-                    <p id="totalMembers">1</p>
+                    <p id="totalMembers"><?= $totalMembers ?></p>
                 </div>
 
                 <div class="card">
                     <h3>Peminjaman</h3>
-                    <p id="activeLoans">0</p>
+                    <p id="activeLoans"><?= $activeLoans ?></p>
                 </div>
 
                 <div class="card">
                     <h3>Terlambat</h3>
-                    <p id="lateLoans">0</p>
+                    <p id="lateLoans"><?= $lateLoans ?></p>
                 </div>
 
             </section>
@@ -102,30 +152,32 @@
             return raw ? JSON.parse(raw) : [];
         }
 
-        function updateAdminDashboard() {
+        function updateAdminDashboardFromLocalStorage() {
             const loans = getLoans();
+            if (loans.length === 0) return;
+
             const active = loans.filter(item => item.status === "Dipinjam");
             const today = new Date().toISOString().split("T")[0];
-
             const lateCount = active.filter(item => item.returnDate && item.returnDate < today).length;
 
-            document.getElementById("activeLoans").textContent = active.length;
-            document.getElementById("lateLoans").textContent = lateCount;
-
-            if (loans.length > 0) {
-                const activityList = document.getElementById("activityList");
-                const latestItems = [...loans].reverse().slice(0, 4);
-
-                activityList.innerHTML = latestItems.map(item => {
-                    if (item.status === "Dikembalikan") {
-                        return `<li>Buku "<strong>${item.title}</strong>" telah dikembalikan (${item.returnedDate || "-"}).</li>`;
-                    }
-                    return `<li>Buku "<strong>${item.title}</strong>" sedang dipinjam (jatuh tempo: ${item.returnDate || "-"}).</li>`;
-                }).join("");
+            // Update angka jika data localStorage tersedia
+            if (active.length > 0) {
+                document.getElementById("activeLoans").textContent = active.length;
+                document.getElementById("lateLoans").textContent = lateCount;
             }
+
+            const activityList = document.getElementById("activityList");
+            const latestItems = [...loans].reverse().slice(0, 4);
+
+            activityList.innerHTML = latestItems.map(item => {
+                if (item.status === "Dikembalikan") {
+                    return `<li>Buku "<strong>${item.title}</strong>" telah dikembalikan (${item.returnedDate || "-"}).</li>`;
+                }
+                return `<li>Buku "<strong>${item.title}</strong>" sedang dipinjam (jatuh tempo: ${item.returnDate || "-"}).</li>`;
+            }).join("");
         }
 
-        updateAdminDashboard();
+        updateAdminDashboardFromLocalStorage();
     </script>
 
 </body>
