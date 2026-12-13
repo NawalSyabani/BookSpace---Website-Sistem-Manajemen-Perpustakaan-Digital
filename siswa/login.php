@@ -5,40 +5,74 @@ require_once __DIR__ . "/../config/koneksi.php";
 $pesan = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $email = trim($_POST["email"]);
-    $password = $_POST["password"];
+    $loginInput = trim($_POST["email"] ?? "");
+    $password   = $_POST["password"] ?? "";
 
-    $stmt = $conn->prepare(
-        "SELECT id_anggota, Nama, Email, Password, Role FROM anggota WHERE Email = ? LIMIT 1"
+    // 1. Cek di tabel 'admin' berdasarkan Username
+    $stmtAdmin = $conn->prepare(
+        "SELECT Id_Admin, Nama_Admin, Username, Password FROM admin WHERE Username = ? LIMIT 1"
     );
-    $stmt->bind_param("s", $email);
-    $stmt->execute();
-    $hasil = $stmt->get_result();
+    if ($stmtAdmin) {
+        $stmtAdmin->bind_param("s", $loginInput);
+        $stmtAdmin->execute();
+        $resAdmin = $stmtAdmin->get_result();
 
-    if ($hasil->num_rows === 1) {
-        $user = $hasil->fetch_assoc();
+        if ($resAdmin && $resAdmin->num_rows === 1) {
+            $adminRow = $resAdmin->fetch_assoc();
+            $storedPass = (string) $adminRow["Password"];
 
-        if (password_verify($password, $user["Password"])) {
-            $_SESSION["id_anggota"] = $user["id_anggota"];
-            $_SESSION["nama"] = $user["Nama"];
-            $_SESSION["email"] = $user["Email"];
-            $_SESSION["role"] = strtolower($user["Role"]);
+            if (password_verify($password, $storedPass) || hash_equals($storedPass, $password)) {
+                $_SESSION["id_anggota"] = $adminRow["Id_Admin"];
+                $_SESSION["nama"]       = $adminRow["Nama_Admin"];
+                $_SESSION["username"]   = $adminRow["Username"];
+                $_SESSION["role"]       = "admin";
 
-            if ($_SESSION["role"] === "admin") {
+                $stmtAdmin->close();
                 header("Location: ../admin/dashboard_admin.php");
                 exit;
-            } else {
-                header("Location: dashboard_siswa.php");
-                exit;
             }
-        } else {
-            $pesan = "Email atau password salah!";
         }
-    } else {
-        $pesan = "Email atau password salah!";
+        $stmtAdmin->close();
     }
 
-    $stmt->close();
+    // 2. Jika bukan admin, cek di tabel 'anggota' berdasarkan Email atau Username
+    $stmtAnggota = $conn->prepare(
+        "SELECT id_anggota, Nama, Email, Username, Password, Role
+         FROM anggota
+         WHERE LOWER(Email) = LOWER(?) OR Username = ?
+         LIMIT 1"
+    );
+    if ($stmtAnggota) {
+        $stmtAnggota->bind_param("ss", $loginInput, $loginInput);
+        $stmtAnggota->execute();
+        $resAnggota = $stmtAnggota->get_result();
+
+        if ($resAnggota && $resAnggota->num_rows === 1) {
+            $user = $resAnggota->fetch_assoc();
+            $storedPass = (string) $user["Password"];
+
+            if (password_verify($password, $storedPass) || hash_equals($storedPass, $password)) {
+                $role = strtolower((string) ($user["Role"] ?? "siswa"));
+                $_SESSION["id_anggota"] = $user["id_anggota"];
+                $_SESSION["nama"]       = $user["Nama"];
+                $_SESSION["email"]      = $user["Email"];
+                $_SESSION["username"]   = $user["Username"];
+                $_SESSION["role"]       = $role;
+
+                $stmtAnggota->close();
+                if ($role === "admin") {
+                    header("Location: ../admin/dashboard_admin.php");
+                    exit;
+                } else {
+                    header("Location: dashboard_siswa.php");
+                    exit;
+                }
+            }
+        }
+        $stmtAnggota->close();
+    }
+
+    $pesan = "Email/Username atau password salah!";
 }
 ?>
 <!DOCTYPE html>
@@ -62,23 +96,23 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             <h2>Selamat Datang!</h2>
 
             <p class="subtitle">
-                Silakan login untuk mengakses perpustakaan digital.
+                Silakan login menggunakan Email (Siswa) atau Username (Admin).
             </p>
 
             <?php if ($pesan !== ""): ?>
-                <p style="color: red;">
+                <p style="color: #c63b3b; margin-bottom: 12px;">
                     <?= htmlspecialchars($pesan) ?>
                 </p>
             <?php endif; ?>
 
             <form method="POST" action="">
                 <div class="form-group">
-                    <label for="email">Email</label>
+                    <label for="email">Email / Username</label>
                     <input
-                        type="email"
+                        type="text"
                         id="email"
                         name="email"
-                        placeholder="Masukkan email Anda"
+                        placeholder="Masukkan email atau username Anda"
                         required>
                 </div>
 

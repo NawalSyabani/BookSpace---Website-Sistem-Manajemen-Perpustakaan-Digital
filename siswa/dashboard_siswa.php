@@ -36,7 +36,7 @@ if ($resBooks = $conn->query("SELECT COUNT(*) AS total FROM buku")) {
 
         <ul class="menu">
             <li class="active"><a href="dashboard_siswa.php">🏠 Dashboard</a></li>
-            <li><a href="katalog_buku.html">📖 Katalog Buku</a></li>
+            <li><a href="katalog_buku.php">📖 Katalog Buku</a></li>
             <li><a href="peminjaman.php">📚 Peminjaman</a></li>
             <li><a href="riwayat.html">📋 Riwayat</a></li>
             <li><a href="profil.html">👤 Profil Saya</a></li>
@@ -82,7 +82,7 @@ if ($resBooks = $conn->query("SELECT COUNT(*) AS total FROM buku")) {
                     Jelajahi berbagai koleksi buku menarik
                     dan tingkatkan pengetahuanmu bersama BookSpace.
                 </p>
-                <a href="katalog_buku.html" class="banner-button">
+                <a href="katalog_buku.php" class="banner-button">
                     Jelajahi Buku
                 </a>
             </div>
@@ -210,7 +210,7 @@ if ($resBooks = $conn->query("SELECT COUNT(*) AS total FROM buku")) {
         document.querySelectorAll(".borrow-button")
             .forEach(function(button) {
                 button.addEventListener("click", function() {
-                    window.location.href = "katalog_buku.html";
+                    window.location.href = "katalog_buku.php";
                 });
             });
 

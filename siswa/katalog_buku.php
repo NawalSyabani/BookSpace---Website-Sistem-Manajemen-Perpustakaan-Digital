@@ -1,3 +1,152 @@
+<?php
+session_start();
+require_once __DIR__ . "/../config/koneksi.php";
+
+if (!isset($_SESSION["id_anggota"]) || strtolower($_SESSION["role"] ?? "") !== "siswa") {
+    header("Location: login.php");
+    exit;
+}
+
+$idAnggota = (int) $_SESSION["id_anggota"];
+
+// Proses simpan peminjaman dari modal form ke tabel peminjaman
+if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["aksi"] ?? "") === "pinjam_modal") {
+    $judulDipilih = trim($_POST["judul_buku"] ?? "");
+    $tglPinjam    = trim($_POST["tanggal_peminjaman"] ?? "");
+    $tglKembali   = trim($_POST["tanggal_kembali"] ?? "");
+
+    if ($judulDipilih === "" || $tglPinjam === "" || $tglKembali === "") {
+        echo json_encode(["ok" => false, "message" => "Lengkapi tanggal peminjaman dan pengembalian."]);
+        exit;
+    }
+
+    if ($tglKembali < $tglPinjam) {
+        echo json_encode(["ok" => false, "message" => "Tanggal pengembalian tidak boleh lebih awal dari tanggal peminjaman."]);
+        exit;
+    }
+
+    $diffDays = (strtotime($tglKembali) - strtotime($tglPinjam)) / 86400;
+    if ($diffDays > 7) {
+        echo json_encode(["ok" => false, "message" => "Durasi peminjaman maksimal 7 hari."]);
+        exit;
+    }
+
+    // Cari id_buku berdasarkan Judul_Buku (jika buku sudah ada di tabel buku)
+    $idBuku = 0;
+    $stmtBuku = $conn->prepare("SELECT id_buku FROM buku WHERE LOWER(Judul_Buku) = LOWER(?) LIMIT 1");
+    if ($stmtBuku) {
+        $stmtBuku->bind_param("s", $judulDipilih);
+        $stmtBuku->execute();
+        $resBuku = $stmtBuku->get_result();
+        if ($resBuku && $rowBuku = $resBuku->fetch_assoc()) {
+            $idBuku = (int) $rowBuku["id_buku"];
+        }
+        $stmtBuku->close();
+    }
+
+    if ($idBuku <= 0) {
+        echo json_encode([
+            "ok" => false,
+            "message" => "Judul buku '$judulDipilih' belum terdaftar di tabel buku database."
+        ]);
+        exit;
+    }
+
+    // Cek apakah buku sedang berstatus Dipinjam
+    $stmtCek = $conn->prepare("SELECT id_peminjaman FROM peminjaman WHERE id_buku = ? AND Status = 'Dipinjam' LIMIT 1");
+    $stmtCek->bind_param("i", $idBuku);
+    $stmtCek->execute();
+    $resCek = $stmtCek->get_result();
+    if ($resCek && $resCek->num_rows > 0) {
+        $stmtCek->close();
+        echo json_encode(["ok" => false, "message" => "Buku ini sedang dipinjam."]);
+        exit;
+    }
+    $stmtCek->close();
+
+    $statusAwal = "Dipinjam";
+    $stmtIns = $conn->prepare(
+        "INSERT INTO peminjaman (id_buku, id_anggota, Tanggal_Peminjaman, Tanggal_Kembali, Status)
+         VALUES (?, ?, ?, ?, ?)"
+    );
+    $stmtIns->bind_param("iisss", $idBuku, $idAnggota, $tglPinjam, $tglKembali, $statusAwal);
+
+    if ($stmtIns->execute()) {
+        $stmtIns->close();
+        echo json_encode(["ok" => true, "message" => "Peminjaman berhasil dikonfirmasi! Cek menu Peminjaman untuk mengelola buku."]);
+    } else {
+        $stmtIns->close();
+        echo json_encode(["ok" => false, "message" => "Gagal menyimpan peminjaman ke database."]);
+    }
+    exit;
+}
+
+// Ambil judul buku yang saat ini berstatus 'Dipinjam' dari tabel peminjaman + buku
+$borrowedTitles = [];
+$qBorrowed = $conn->query("
+    SELECT DISTINCT LOWER(b.Judul_Buku) AS judul_lower
+    FROM peminjaman p
+    INNER JOIN buku b ON p.id_buku = b.id_buku
+    WHERE p.Status = 'Dipinjam'
+");
+if ($qBorrowed) {
+    while ($row = $qBorrowed->fetch_assoc()) {
+        $borrowedTitles[] = $row["judul_lower"];
+    }
+    $qBorrowed->free();
+}
+
+$booksCatalog = [
+    [
+        "title" => "Laskar Pelangi",
+        "author" => "Andrea Hirata",
+        "category" => "Novel",
+        "coverClass" => "cover-one",
+        "icon" => "📕",
+        "description" => "Kisah persahabatan dan perjuangan lima anak dari Belitung dalam meraih cita-cita."
+    ],
+    [
+        "title" => "Bumi",
+        "author" => "Tere Liye",
+        "category" => "Novel",
+        "coverClass" => "cover-two",
+        "icon" => "📗",
+        "description" => "Petualangan Raib dan teman-temannya menjelajahi dunia paralel yang penuh misteri."
+    ],
+    [
+        "title" => "Atomic Habits",
+        "author" => "James Clear",
+        "category" => "Pendidikan",
+        "coverClass" => "cover-three",
+        "icon" => "📘",
+        "description" => "Buku yang membahas perubahan kecil dan kebiasaan baik untuk mencapai hasil yang luar biasa."
+    ],
+    [
+        "title" => "Negeri 5 Menara",
+        "author" => "Ahmad Fuadi",
+        "category" => "Novel",
+        "coverClass" => "cover-four",
+        "icon" => "📙",
+        "description" => "Kisah 6 santri yang belajar tentang perjuangan, persahabatan dan impian pondok di Madani."
+    ],
+    [
+        "title" => "Dasar Pemrograman Modern",
+        "author" => "Budi Raharjo",
+        "category" => "Teknologi",
+        "coverClass" => "cover-five",
+        "icon" => "💻",
+        "description" => "Pengantar dasar logika pemrograman, struktur data, dan cara berpikir sistematis menyelesaikan masalah."
+    ],
+    [
+        "title" => "Jejak Sejarah Nusantara",
+        "author" => "Sartono Kartodirdjo",
+        "category" => "Sejarah",
+        "coverClass" => "cover-six",
+        "icon" => "🏛️",
+        "description" => "Catatan perjalanan sejarah Nusantara dari masa kerajaan klasik hingga era kemerdekaan Indonesia."
+    ],
+];
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -12,13 +161,13 @@
     <aside class="sidebar">
         <h2 class="logo">📚 BookSpace</h2>
         <ul class="menu">
-            <li><a href="dashboard_siswa.html">🏠 Dashboard</a></li>
-            <li class="active"><a href="katalog_buku.html">📖 Katalog Buku</a></li>
+            <li><a href="dashboard_siswa.php">🏠 Dashboard</a></li>
+            <li class="active"><a href="katalog_buku.php">📖 Katalog Buku</a></li>
             <li><a href="peminjaman.php">📚 Peminjaman</a></li>
-            <li><a href="riwayat.html">📋 Riwayat</a></li>
-            <li><a href="profil.html">👤 Profil Saya</a></li>
+            <li><a href="riwayat.php">📋 Riwayat</a></li>
+            <li><a href="profil.php">👤 Profil Saya</a></li>
         </ul>
-        <a href="index.html" class="logout">🚪 Keluar</a>
+        <a href="logout.php" class="logout">🚪 Keluar</a>
     </aside>
 
     <!-- MAIN CONTENT -->
@@ -49,61 +198,24 @@
         <section class="book-section">
             <h2>Daftar Buku</h2>
             <div class="book-container">
-
-                <div class="book-card" data-category="Novel"
-                    data-description="Kisah persahabatan dan perjuangan lima anak dari Belitung dalam meraih cita-cita.">
-                    <div class="book-cover cover-one">📕</div>
-                    <h3>Laskar Pelangi</h3>
-                    <p>Andrea Hirata</p>
-                    <span class="available">Tersedia</span>
-                    <button type="button">Detail Buku</button>
-                </div>
-
-                <div class="book-card" data-category="Novel"
-                    data-description="Petualangan Raib dan teman-temannya menjelajahi dunia paralel yang penuh misteri.">
-                    <div class="book-cover cover-two">📗</div>
-                    <h3>Bumi</h3>
-                    <p>Tere Liye</p>
-                    <span class="available">Tersedia</span>
-                    <button type="button">Detail Buku</button>
-                </div>
-
-                <div class="book-card" data-category="Pendidikan"
-                    data-description="Buku yang membahas perubahan kecil dan kebiasaan baik untuk mencapai hasil yang luar biasa.">
-                    <div class="book-cover cover-three">📘</div>
-                    <h3>Atomic Habits</h3>
-                    <p>James Clear</p>
-                    <span class="available">Tersedia</span>
-                    <button type="button">Detail Buku</button>
-                </div>
-
-                <div class="book-card" data-category="Novel"
-                    data-description="Kisah 6 santri yang belajar tentang perjuangan, persahabatan dan impian pondok di Madani.">
-                    <div class="book-cover cover-four">📙</div>
-                    <h3>Negeri 5 Menara</h3>
-                    <p>Ahmad Fuadi</p>
-                    <span class="available">Tersedia</span>
-                    <button type="button">Detail Buku</button>
-                </div>
-
-                <div class="book-card" data-category="Teknologi"
-                    data-description="Pengantar dasar logika pemrograman, struktur data, dan cara berpikir sistematis menyelesaikan masalah.">
-                    <div class="book-cover cover-five">💻</div>
-                    <h3>Dasar Pemrograman Modern</h3>
-                    <p>Budi Raharjo</p>
-                    <span class="available">Tersedia</span>
-                    <button type="button">Detail Buku</button>
-                </div>
-
-                <div class="book-card" data-category="Sejarah"
-                    data-description="Catatan perjalanan sejarah Nusantara dari masa kerajaan klasik hingga era kemerdekaan Indonesia.">
-                    <div class="book-cover cover-six">🏛️</div>
-                    <h3>Jejak Sejarah Nusantara</h3>
-                    <p>Sartono Kartodirdjo</p>
-                    <span class="available">Tersedia</span>
-                    <button type="button">Detail Buku</button>
-                </div>
-
+                <?php foreach ($booksCatalog as $book): ?>
+                    <?php
+                    $isBorrowed = in_array(strtolower($book["title"]), $borrowedTitles, true);
+                    $statusLabel = $isBorrowed ? "Dipinjam" : "Tersedia";
+                    $statusClass = $isBorrowed ? "unavailable" : "available";
+                    ?>
+                    <div
+                        class="book-card"
+                        data-category="<?= htmlspecialchars($book["category"]) ?>"
+                        data-description="<?= htmlspecialchars($book["description"]) ?>"
+                    >
+                        <div class="book-cover <?= htmlspecialchars($book["coverClass"]) ?>"><?= $book["icon"] ?></div>
+                        <h3><?= htmlspecialchars($book["title"]) ?></h3>
+                        <p><?= htmlspecialchars($book["author"]) ?></p>
+                        <span class="<?= $statusClass ?>"><?= $statusLabel ?></span>
+                        <button type="button">Detail Buku</button>
+                    </div>
+                <?php endforeach; ?>
             </div>
 
             <p id="emptyMessage" class="empty-message" style="display: none;">
@@ -149,7 +261,6 @@
     </div>
 
     <script>
-        const STORAGE_KEY = "bookspace_loans";
         const MAX_LOAN_DAYS = 7;
 
         const searchBook = document.getElementById("searchBook");
@@ -160,36 +271,6 @@
         let activeCategory = "Semua";
         let selectedBook = null;
 
-        function getLoans() {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            return raw ? JSON.parse(raw) : [];
-        }
-
-        function saveLoans(loans) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(loans));
-        }
-
-        function syncBookStatuses() {
-            const loans = getLoans();
-            const activeTitles = loans
-                .filter(item => item.status === "Dipinjam")
-                .map(item => item.title.toLowerCase());
-
-            bookCards.forEach(card => {
-                const title = card.querySelector("h3").textContent.trim().toLowerCase();
-                const statusEl = card.querySelector("span");
-
-                if (activeTitles.includes(title)) {
-                    statusEl.textContent = "Dipinjam";
-                    statusEl.className = "unavailable";
-                } else {
-                    statusEl.textContent = "Tersedia";
-                    statusEl.className = "available";
-                }
-            });
-        }
-
-        // 1. FILTER PENCARIAN & KATEGORI
         function filterBooks() {
             const keyword = searchBook.value.toLowerCase().trim();
             let visibleCount = 0;
@@ -224,7 +305,6 @@
             });
         });
 
-        // 2. MODAL DETAIL BUKU
         const bookModal = document.getElementById("bookModal");
         const closeModal = document.querySelector(".close-modal");
         const borrowButton = document.getElementById("borrowButton");
@@ -261,7 +341,6 @@
 
         closeModal.addEventListener("click", () => bookModal.style.display = "none");
 
-        // 3. MODAL FORM PEMINJAMAN & SIMPAN LOCALSTORAGE
         const borrowModal = document.getElementById("borrowModal");
         const closeBorrow = document.querySelector(".close-borrow");
         const borrowForm = document.getElementById("borrowForm");
@@ -282,7 +361,7 @@
 
         closeBorrow.addEventListener("click", () => borrowModal.style.display = "none");
 
-        borrowForm.addEventListener("submit", function(event) {
+        borrowForm.addEventListener("submit", async function(event) {
             event.preventDefault();
 
             const borrowDate = borrowDateInput.value;
@@ -302,24 +381,30 @@
                 return;
             }
 
-            const loans = getLoans();
-            loans.push({
-                id: Date.now(),
-                title: selectedBook.title,
-                author: selectedBook.author,
-                category: selectedBook.category,
-                borrowDate,
-                returnDate,
-                returnedDate: null,
-                status: "Dipinjam"
-            });
+            const formData = new URLSearchParams();
+            formData.append("aksi", "pinjam_modal");
+            formData.append("judul_buku", selectedBook.title);
+            formData.append("tanggal_peminjaman", borrowDate);
+            formData.append("tanggal_kembali", returnDate);
 
-            saveLoans(loans);
-            syncBookStatuses();
+            try {
+                const resp = await fetch("katalog_buku.php", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: formData.toString()
+                });
+                const result = await resp.json();
 
-            alert("Peminjaman berhasil dikonfirmasi! Cek menu Peminjaman untuk mengelola buku.");
-            borrowForm.reset();
-            borrowModal.style.display = "none";
+                alert(result.message);
+
+                if (result.ok) {
+                    borrowForm.reset();
+                    borrowModal.style.display = "none";
+                    window.location.reload();
+                }
+            } catch (err) {
+                alert("Terjadi kesalahan saat menghubungi server.");
+            }
         });
 
         window.addEventListener("click", function(event) {
@@ -330,8 +415,6 @@
                 borrowModal.style.display = "none";
             }
         });
-
-        syncBookStatuses();
     </script>
 
 </body>
