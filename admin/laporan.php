@@ -9,14 +9,28 @@ if (!isset($_SESSION["id_anggota"]) || strtolower($_SESSION["role"] ?? "") !== "
 
 require_once __DIR__ . "/../config/koneksi.php";
 
-$dbCounts = [
-    "hasData"      => false,
+$summary = [
+    "total"        => 0,
     "dipinjam"     => 0,
     "dikembalikan" => 0,
-    "terlambat"    => 0
+    "terlambat"    => 0,
 ];
 
-// Cek apakah tabel 'peminjaman' ada dan ambil ringkasan status
+$monthsOrder = [
+    "05" => "Mei",
+    "06" => "Juni",
+    "07" => "Juli",
+    "08" => "Agustus",
+    "09" => "September",
+    "10" => "Oktober",
+];
+
+$monthlyCounts = [];
+foreach ($monthsOrder as $mKey => $mLabel) {
+    $monthlyCounts[$mKey] = 0;
+}
+
+// Cek apakah tabel 'peminjaman' ada dan ambil data langsung dari database
 if ($tblRes = $conn->query("SHOW TABLES LIKE 'peminjaman'")) {
     if ($tblRes->num_rows > 0) {
         $cols = [];
@@ -43,33 +57,81 @@ if ($tblRes = $conn->query("SHOW TABLES LIKE 'peminjaman'")) {
             }
         }
 
+        $borrowCol = null;
+        foreach (["Tanggal_Peminjaman", "tanggal_peminjaman", "Tanggal_Pinjam", "tanggal_pinjam"] as $cand) {
+            if (in_array($cand, $cols, true)) {
+                $borrowCol = $cand;
+                break;
+            }
+        }
+
         if ($statusCol !== null) {
             $sql = "SELECT
-                        SUM(CASE WHEN LOWER({$statusCol}) IN ('dikembalikan', 'kembali', 'selesai') THEN 1 ELSE 0 END) AS jml_kembali,
-                        SUM(CASE WHEN LOWER({$statusCol}) NOT IN ('dikembalikan', 'kembali', 'selesai') THEN 1 ELSE 0 END) AS jml_pinjam";
+                        COUNT(*) AS total_baris,
+                        SUM(CASE WHEN LOWER(TRIM({$statusCol})) IN ('dikembalikan', 'kembali', 'selesai') THEN 1 ELSE 0 END) AS jml_kembali,
+                        SUM(CASE WHEN LOWER(TRIM({$statusCol})) NOT IN ('dikembalikan', 'kembali', 'selesai') THEN 1 ELSE 0 END) AS jml_pinjam";
 
             if ($dueCol !== null) {
-                $sql .= ", SUM(CASE WHEN LOWER({$statusCol}) NOT IN ('dikembalikan', 'kembali', 'selesai') AND {$dueCol} IS NOT NULL AND {$dueCol} < CURDATE() THEN 1 ELSE 0 END) AS jml_terlambat";
+                $sql .= ", SUM(CASE WHEN LOWER(TRIM({$statusCol})) NOT IN ('dikembalikan', 'kembali', 'selesai') AND {$dueCol} IS NOT NULL AND {$dueCol} < CURDATE() THEN 1 ELSE 0 END) AS jml_terlambat";
             } else {
                 $sql .= ", 0 AS jml_terlambat";
             }
 
-            $sql .= ", COUNT(*) AS total_baris FROM peminjaman";
+            $sql .= " FROM peminjaman";
 
             if ($qRes = $conn->query($sql)) {
                 if ($row = $qRes->fetch_assoc()) {
-                    if ((int) ($row["total_baris"] ?? 0) > 0) {
-                        $dbCounts["hasData"] = true;
-                        $dbCounts["dipinjam"] = (int) ($row["jml_pinjam"] ?? 0);
-                        $dbCounts["dikembalikan"] = (int) ($row["jml_kembali"] ?? 0);
-                        $dbCounts["terlambat"] = (int) ($row["jml_terlambat"] ?? 0);
-                    }
+                    $summary["total"] = (int) ($row["total_baris"] ?? 0);
+                    $summary["dipinjam"] = (int) ($row["jml_pinjam"] ?? 0);
+                    $summary["dikembalikan"] = (int) ($row["jml_kembali"] ?? 0);
+                    $summary["terlambat"] = (int) ($row["jml_terlambat"] ?? 0);
                 }
                 $qRes->free();
             }
         }
+
+        // Hitung jumlah peminjaman per bulan jika kolom tanggal pinjam tersedia
+        if ($borrowCol !== null) {
+            $sqlMonth = "SELECT DATE_FORMAT({$borrowCol}, '%m') AS bln, COUNT(*) AS jml
+                         FROM peminjaman
+                         WHERE {$borrowCol} IS NOT NULL
+                         GROUP BY DATE_FORMAT({$borrowCol}, '%m')";
+            if ($mRes = $conn->query($sqlMonth)) {
+                while ($mRow = $mRes->fetch_assoc()) {
+                    $blnCode = (string) ($mRow["bln"] ?? "");
+                    if (array_key_exists($blnCode, $monthlyCounts)) {
+                        $monthlyCounts[$blnCode] = (int) ($mRow["jml"] ?? 0);
+                    }
+                }
+                $mRes->free();
+            }
+        }
     }
     $tblRes->free();
+}
+
+$maxMonthVal = max($monthlyCounts);
+$barItems = [];
+foreach ($monthsOrder as $mKey => $mLabel) {
+    $countVal = $monthlyCounts[$mKey];
+    $heightPct = ($maxMonthVal > 0) ? (int) round(($countVal / $maxMonthVal) * 100) : 0;
+    $barItems[] = [
+        "label"  => $mLabel,
+        "count"  => $countVal,
+        "height" => $heightPct,
+    ];
+}
+
+// Hitung gradien diagram lingkaran status di PHP agar langsung akurat tanpa localStorage
+$totalStatus = $summary["dipinjam"] + $summary["dikembalikan"] + $summary["terlambat"];
+if ($totalStatus > 0) {
+    $pDipinjam = ($summary["dipinjam"] / $totalStatus) * 100;
+    $pDikembalikan = ($summary["dikembalikan"] / $totalStatus) * 100;
+    $stop1 = number_format($pDipinjam, 1, ".", "");
+    $stop2 = number_format($pDipinjam + $pDikembalikan, 1, ".", "");
+    $statusPieStyle = "background: conic-gradient(#f0ad4e 0% {$stop1}%, #285943 {$stop1}% {$stop2}%, #c63b3b {$stop2}% 100%);";
+} else {
+    $statusPieStyle = "background: #e5e7eb;";
 }
 ?>
 <!DOCTYPE html>
@@ -108,69 +170,34 @@ if ($tblRes = $conn->query("SHOW TABLES LIKE 'peminjaman'")) {
                 <!-- Diagram Batang -->
                 <div class="chart-box">
                     <h2>Statistik Peminjaman</h2>
-                    <p>Jumlah orang yang meminjam buku setiap bulan</p>
+                    <p>Jumlah peminjaman buku setiap bulan (dari database)</p>
 
                     <div class="bar-chart">
-
-                        <div class="bar-item">
-                            <div class="bar" style="height: 40%;">
-                                <small>40%</small>
+                        <?php foreach ($barItems as $item): ?>
+                            <div class="bar-item">
+                                <div class="bar" style="height: <?= (int) $item["height"] ?>%;">
+                                    <small><?= (int) $item["count"] ?></small>
+                                </div>
+                                <span><?= htmlspecialchars($item["label"]) ?></span>
                             </div>
-                            <span>Mei</span>
-                        </div>
-
-                        <div class="bar-item">
-                            <div class="bar" style="height: 85%;">
-                                <small>85%</small>
-                            </div>
-                            <span>Juni</span>
-                        </div>
-
-                        <div class="bar-item">
-                            <div class="bar" style="height: 80%;">
-                                <small>80%</small>
-                            </div>
-                            <span>Juli</span>
-                        </div>
-
-                        <div class="bar-item">
-                            <div class="bar" style="height: 40%;">
-                                <small>40%</small>
-                            </div>
-                            <span>Agustus</span>
-                        </div>
-
-                        <div class="bar-item">
-                            <div class="bar" style="height: 65%;">
-                                <small>65%</small>
-                            </div>
-                            <span>September</span>
-                        </div>
-
-                        <div class="bar-item">
-                            <div class="bar" style="height: 90%;">
-                                <small>90%</small>
-                            </div>
-                            <span>Oktober</span>
-                        </div>
-
+                        <?php endforeach; ?>
                     </div>
                 </div>
 
                 <!-- Diagram Lingkaran 1 -->
                 <div class="chart-box">
                     <h2>Status Peminjaman Berdasarkan Bulan</h2>
-                    <p>Persentase peminjaman berdasarkan bulan</p>
+                    <p>Rekap jumlah transaksi per bulan</p>
 
                     <div class="pie-chart pie-month"></div>
 
                     <div class="chart-legend">
-                        <span><i class="dot m-mei"></i>Mei</span>
-                        <span><i class="dot m-juni"></i>Juni</span>
-                        <span><i class="dot m-juli"></i>Juli</span>
-                        <span><i class="dot m-agustus"></i>Agustus</span>
-                        <span><i class="dot m-september"></i>September</span>
-                        <span><i class="dot m-oktober"></i>Oktober</span>
+                        <?php foreach ($barItems as $item): ?>
+                            <span>
+                                <i class="dot m-<?= strtolower(htmlspecialchars($item["label"])) ?>"></i>
+                                <?= htmlspecialchars($item["label"]) ?> (<strong><?= (int) $item["count"] ?></strong>)
+                            </span>
+                        <?php endforeach; ?>
                     </div>
                 </div>
 
@@ -179,12 +206,12 @@ if ($tblRes = $conn->query("SHOW TABLES LIKE 'peminjaman'")) {
                     <h2>Status Peminjaman</h2>
                     <p>Perbandingan status peminjaman buku</p>
 
-                    <div class="pie-chart pie-status" id="statusPieChart"></div>
+                    <div class="pie-chart pie-status" id="statusPieChart" style="<?= htmlspecialchars($statusPieStyle) ?>"></div>
 
                     <div class="chart-legend">
-                        <span><i class="dot s-dipinjam"></i>Dipinjam (<strong id="countDipinjam">0</strong>)</span>
-                        <span><i class="dot s-dikembalikan"></i>Dikembalikan (<strong id="countDikembalikan">0</strong>)</span>
-                        <span><i class="dot s-terlambat"></i>Terlambat (<strong id="countTerlambat">0</strong>)</span>
+                        <span><i class="dot s-dipinjam"></i>Dipinjam (<strong id="countDipinjam"><?= (int) $summary["dipinjam"] ?></strong>)</span>
+                        <span><i class="dot s-dikembalikan"></i>Dikembalikan (<strong id="countDikembalikan"><?= (int) $summary["dikembalikan"] ?></strong>)</span>
+                        <span><i class="dot s-terlambat"></i>Terlambat (<strong id="countTerlambat"><?= (int) $summary["terlambat"] ?></strong>)</span>
                     </div>
                 </div>
 
@@ -192,73 +219,6 @@ if ($tblRes = $conn->query("SHOW TABLES LIKE 'peminjaman'")) {
 
         </main>
     </div>
-
-    <script>
-        const LOANS_KEY = "bookspace_loans";
-        const DB_SUMMARY = <?= json_encode($dbCounts, JSON_UNESCAPED_UNICODE) ?>;
-
-        function renderPieChart(dipinjam, dikembalikan, terlambat) {
-            document.getElementById("countDipinjam").textContent = dipinjam;
-            document.getElementById("countDikembalikan").textContent = dikembalikan;
-            document.getElementById("countTerlambat").textContent = terlambat;
-
-            const total = dipinjam + dikembalikan + terlambat;
-            const pieEl = document.getElementById("statusPieChart");
-
-            if (total > 0 && pieEl) {
-                const pDipinjam = (dipinjam / total) * 100;
-                const pDikembalikan = (dikembalikan / total) * 100;
-                const stop1 = pDipinjam.toFixed(1);
-                const stop2 = (pDipinjam + pDikembalikan).toFixed(1);
-
-                pieEl.style.background = `conic-gradient(
-                    #f0ad4e 0% ${stop1}%,
-                    #285943 ${stop1}% ${stop2}%,
-                    #c63b3b ${stop2}% 100%
-                )`;
-            }
-        }
-
-        function updateStatusSummary() {
-            if (DB_SUMMARY && DB_SUMMARY.hasData) {
-                renderPieChart(
-                    Number(DB_SUMMARY.dipinjam) || 0,
-                    Number(DB_SUMMARY.dikembalikan) || 0,
-                    Number(DB_SUMMARY.terlambat) || 0
-                );
-                return;
-            }
-
-            const raw = localStorage.getItem(LOANS_KEY);
-            const loans = raw ? JSON.parse(raw) : [];
-            const today = new Date().toISOString().split("T")[0];
-
-            let dipinjam = 0;
-            let dikembalikan = 0;
-            let terlambat = 0;
-
-            loans.forEach(item => {
-                if (item.status === "Dikembalikan" || item.status === "Kembali") {
-                    dikembalikan++;
-                } else {
-                    dipinjam++;
-                    if (item.returnDate && item.returnDate < today) {
-                        terlambat++;
-                    }
-                }
-            });
-
-            if (loans.length === 0) {
-                dipinjam = 2;
-                dikembalikan = 2;
-                terlambat = 0;
-            }
-
-            renderPieChart(dipinjam, dikembalikan, terlambat);
-        }
-
-        updateStatusSummary();
-    </script>
 
 </body>
 </html>

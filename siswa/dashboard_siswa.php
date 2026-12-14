@@ -39,7 +39,7 @@ if ($resBooks = $conn->query("SELECT COUNT(*) AS total FROM buku")) {
             <li><a href="katalog_buku.php">📖 Katalog Buku</a></li>
             <li><a href="peminjaman.php">📚 Peminjaman</a></li>
             <li><a href="riwayat.php">📋 Riwayat</a></li>
-            <li><a href="profil.html">👤 Profil Saya</a></li>
+            <li><a href="profil.php">👤 Profil Saya</a></li>
         </ul>
 
         <a href="logout.php" class="logout">🚪 Keluar</a>
