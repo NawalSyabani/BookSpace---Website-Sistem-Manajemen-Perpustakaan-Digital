@@ -22,45 +22,123 @@ function tanggalIndonesia($tanggal): string {
         return "-";
     }
 
-    return date("d-m-Y", strtotime($tanggal));
+    $timestamp = strtotime((string) $tanggal);
+    return $timestamp ? date("d-m-Y", $timestamp) : aman($tanggal);
+}
+
+function kolomAda(mysqli $conn, string $tabel, string $kolom): bool {
+    $stmt = $conn->prepare("SHOW COLUMNS FROM `{$tabel}` LIKE ?");
+    if (!$stmt) {
+        return false;
+    }
+    $stmt->bind_param("s", $kolom);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    $ada = ($res && $res->num_rows > 0);
+    $stmt->close();
+    return $ada;
 }
 
 $pesan = "";
+$tipePesan = "sukses";
 
 // DAFTAR STATUS
 $daftarStatus = ["Semua", "Dipinjam", "Dikembalikan", "Terlambat"];
 
+// Deteksi kolom nama di tabel anggota & stok di tabel buku
+$kolNamaAnggota = kolomAda($conn, "anggota", "nama") ? "nama" : (kolomAda($conn, "anggota", "Nama") ? "Nama" : "id_anggota");
+$adaStokBuku = kolomAda($conn, "buku", "Stok") ? "Stok" : (kolomAda($conn, "buku", "stok") ? "stok" : null);
+
 // PROSES PERUBAHAN STATUS
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-
     $id_peminjaman = (int) ($_POST["id_peminjaman"] ?? 0);
-    $status = $_POST["status"] ?? "";
-    $filterSebelumnya = $_POST["filter"] ?? "Semua";
+    $statusBaru = trim((string) ($_POST["status"] ?? ""));
+    $filterSebelumnya = trim((string) ($_POST["filter"] ?? "Semua"));
+
+    if (!in_array($filterSebelumnya, $daftarStatus, true)) {
+        $filterSebelumnya = "Semua";
+    }
 
     $pilihanStatus = ["Dipinjam", "Dikembalikan", "Terlambat"];
 
-    if (
-        $id_peminjaman <= 0 ||
-        !in_array($status, $pilihanStatus, true)
-    ) {
+    if ($id_peminjaman <= 0 || !in_array($statusBaru, $pilihanStatus, true)) {
         $pesan = "Data perubahan status tidak valid.";
+        $tipePesan = "error";
     } else {
+        $conn->begin_transaction();
 
-        $stmt = mysqli_prepare($conn, "
-            UPDATE peminjaman
-            SET Status = ?
-            WHERE id_peminjaman = ?
-        ");
+        try {
+            $stmtCek = $conn->prepare("
+                SELECT id_buku, Status
+                FROM peminjaman
+                WHERE id_peminjaman = ?
+                LIMIT 1
+                FOR UPDATE
+            ");
+            if (!$stmtCek) {
+                throw new Exception("Gagal memeriksa data peminjaman.");
+            }
 
-        if (!$stmt) {
-            die("Gagal menyiapkan perubahan status: " . mysqli_error($conn));
-        }
+            $stmtCek->bind_param("i", $id_peminjaman);
+            $stmtCek->execute();
+            $resCek = $stmtCek->get_result();
+            $dataLama = $resCek ? $resCek->fetch_assoc() : null;
+            $stmtCek->close();
 
-        mysqli_stmt_bind_param($stmt, "si", $status, $id_peminjaman);
+            if (!$dataLama) {
+                throw new Exception("Data peminjaman tidak ditemukan.");
+            }
 
-        if (mysqli_stmt_execute($stmt)) {
+            $idBuku = (int) $dataLama["id_buku"];
+            $statusLama = strtolower(trim((string) ($dataLama["Status"] ?? "")));
+            $statusBaruLower = strtolower($statusBaru);
 
-            mysqli_stmt_close($stmt);
+            $stmtUpd = $conn->prepare("
+                UPDATE peminjaman
+                SET Status = ?
+                WHERE id_peminjaman = ?
+            ");
+            if (!$stmtUpd) {
+                throw new Exception("Gagal menyiapkan perubahan status.");
+            }
+
+            $stmtUpd->bind_param("si", $statusBaru, $id_peminjaman);
+            if (!$stmtUpd->execute()) {
+                throw new Exception("Gagal memperbarui status peminjaman.");
+            }
+            $stmtUpd->close();
+
+            // Sinkronkan stok buku jika ada kolom stok di tabel buku
+            if ($adaStokBuku !== null && $idBuku > 0) {
+                $duluKembali = in_array($statusLama, ["dikembalikan", "kembali", "selesai"], true);
+                $sekarangKembali = ($statusBaruLower === "dikembalikan");
+
+                if (!$duluKembali && $sekarangKembali) {
+                    $stmtStok = $conn->prepare("
+                        UPDATE buku
+                        SET `{$adaStokBuku}` = `{$adaStokBuku}` + 1
+                        WHERE id_buku = ?
+                    ");
+                    if ($stmtStok) {
+                        $stmtStok->bind_param("i", $idBuku);
+                        $stmtStok->execute();
+                        $stmtStok->close();
+                    }
+                } elseif ($duluKembali && !$sekarangKembali) {
+                    $stmtStok = $conn->prepare("
+                        UPDATE buku
+                        SET `{$adaStokBuku}` = GREATEST(`{$adaStokBuku}` - 1, 0)
+                        WHERE id_buku = ?
+                    ");
+                    if ($stmtStok) {
+                        $stmtStok->bind_param("i", $idBuku);
+                        $stmtStok->execute();
+                        $stmtStok->close();
+                    }
+                }
+            }
+
+            $conn->commit();
 
             header(
                 "Location: peminjaman.php?status=" .
@@ -68,22 +146,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 "&pesan=berhasil"
             );
             exit;
-
-        } else {
-            $pesan = "Gagal memperbarui status peminjaman.";
+        } catch (Throwable $e) {
+            $conn->rollback();
+            $pesan = $e->getMessage() ?: "Gagal memperbarui status peminjaman.";
+            $tipePesan = "error";
         }
-
-        mysqli_stmt_close($stmt);
     }
 }
 
 // PESAN BERHASIL
 if (isset($_GET["pesan"]) && $_GET["pesan"] === "berhasil") {
     $pesan = "Status peminjaman berhasil diperbarui.";
+    $tipePesan = "sukses";
 }
 
 // FILTER STATUS
-$filter = $_GET["status"] ?? "Semua";
+$filter = trim((string) ($_GET["status"] ?? "Semua"));
 
 if (!in_array($filter, $daftarStatus, true)) {
     $filter = "Semua";
@@ -99,52 +177,47 @@ $sql = "
         p.Tanggal_Kembali,
         p.Status,
         b.Judul_Buku,
-        a.nama
+        a.`{$kolNamaAnggota}` AS nama_peminjam
     FROM peminjaman p
     INNER JOIN buku b ON p.id_buku = b.id_buku
     INNER JOIN anggota a ON p.id_anggota = a.id_anggota
 ";
 
 if ($filter !== "Semua") {
-    $sql .= " WHERE p.Status = ?";
+    $sql .= " WHERE LOWER(TRIM(p.Status)) = LOWER(?)";
 }
 
 $sql .= " ORDER BY p.id_peminjaman DESC";
 
-if ($filter !== "Semua") {
-
-    $stmt = mysqli_prepare($conn, $sql);
-
-    if (!$stmt) {
-        die("Gagal menyiapkan query: " . mysqli_error($conn));
-    }
-
-    mysqli_stmt_bind_param($stmt, "s", $filter);
-    mysqli_stmt_execute($stmt);
-
-    $query = mysqli_stmt_get_result($stmt);
-
-} else {
-
-    $query = mysqli_query($conn, $sql);
-}
-
-if (!$query) {
-    die("Gagal mengambil data peminjaman: " . mysqli_error($conn));
-}
-
-// SIMPAN DATA KE ARRAY
 $daftarPeminjaman = [];
 
-while ($row = mysqli_fetch_assoc($query)) {
-    $daftarPeminjaman[] = $row;
-}
+if ($filter !== "Semua") {
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        die("Gagal menyiapkan query: " . $conn->error);
+    }
 
-if (isset($stmt)) {
-    mysqli_stmt_close($stmt);
+    $stmt->bind_param("s", $filter);
+    $stmt->execute();
+    $res = $stmt->get_result();
+
+    while ($res && ($row = $res->fetch_assoc())) {
+        $daftarPeminjaman[] = $row;
+    }
+
+    $stmt->close();
+} else {
+    $query = $conn->query($sql);
+    if (!$query) {
+        die("Gagal mengambil data peminjaman: " . $conn->error);
+    }
+
+    while ($row = $query->fetch_assoc()) {
+        $daftarPeminjaman[] = $row;
+    }
+    $query->free();
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -177,7 +250,7 @@ if (isset($stmt)) {
         <h1>Status Peminjaman</h1>
 
         <?php if ($pesan !== ""): ?>
-            <p style="padding:12px; margin:15px 0; background:#e4f5e9; color:#285943; border-radius:8px;">
+            <p style="padding:12px; margin:15px 0; border-radius:8px; <?= $tipePesan === 'error' ? 'background:#fdecec; color:#9b1c1c;' : 'background:#e4f5e9; color:#285943;' ?>">
                 <?= aman($pesan) ?>
             </p>
         <?php endif; ?>
@@ -218,29 +291,31 @@ if (isset($stmt)) {
 
                         <?php foreach ($daftarPeminjaman as $pinjam): ?>
 
+                            <?php $statusSaatIni = trim((string) ($pinjam["Status"] ?? "")); ?>
+
                             <tr>
 
                                 <td>
                                     <strong>
-                                        <?= aman($pinjam["Judul_Buku"]) ?>
+                                        <?= aman($pinjam["Judul_Buku"] ?? "-") ?>
                                     </strong>
 
                                     <span>
-                                        <?= aman($pinjam["nama"]) ?>
+                                        <?= aman($pinjam["nama_peminjam"] ?? "-") ?>
                                     </span>
                                 </td>
 
                                 <td>
-                                    <?= tanggalIndonesia($pinjam["Tanggal_Peminjaman"]) ?>
+                                    <?= tanggalIndonesia($pinjam["Tanggal_Peminjaman"] ?? null) ?>
                                 </td>
 
                                 <td>
-                                    <?= tanggalIndonesia($pinjam["Tanggal_Kembali"]) ?>
+                                    <?= tanggalIndonesia($pinjam["Tanggal_Kembali"] ?? null) ?>
                                 </td>
 
                                 <td>
-                                    <span class="status-<?= strtolower($pinjam["Status"]) ?>">
-                                        <?= aman($pinjam["Status"]) ?>
+                                    <span class="status-<?= strtolower($statusSaatIni) ?>">
+                                        <?= aman($statusSaatIni) ?>
                                     </span>
                                 </td>
 
@@ -262,17 +337,17 @@ if (isset($stmt)) {
 
                                         <select name="status" required>
                                             <option value="Dipinjam"
-                                                <?= $pinjam["Status"] === "Dipinjam" ? "selected" : "" ?>>
+                                                <?= strcasecmp($statusSaatIni, "Dipinjam") === 0 ? "selected" : "" ?>>
                                                 Dipinjam
                                             </option>
 
                                             <option value="Dikembalikan"
-                                                <?= $pinjam["Status"] === "Dikembalikan" ? "selected" : "" ?>>
+                                                <?= strcasecmp($statusSaatIni, "Dikembalikan") === 0 ? "selected" : "" ?>>
                                                 Dikembalikan
                                             </option>
 
                                             <option value="Terlambat"
-                                                <?= $pinjam["Status"] === "Terlambat" ? "selected" : "" ?>>
+                                                <?= strcasecmp($statusSaatIni, "Terlambat") === 0 ? "selected" : "" ?>>
                                                 Terlambat
                                             </option>
                                         </select>
