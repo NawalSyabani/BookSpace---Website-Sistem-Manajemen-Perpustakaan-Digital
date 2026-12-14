@@ -1,3 +1,25 @@
+<?php
+session_start();
+
+// Cek apakah sudah login dan berperan sebagai siswa
+if (!isset($_SESSION["id_anggota"]) || strtolower($_SESSION["role"] ?? "") !== "siswa") {
+    header("Location: ../auth/index.php");
+    exit;
+}
+
+require_once __DIR__ . "/../config/koneksi.php";
+
+$namaSiswa = $_SESSION["nama"] ?? "Pengguna";
+
+// Nilai awal total koleksi buku (diupdate otomatis jika tabel 'buku' sudah tersedia)
+$totalBooksCount = 250;
+if ($resBooks = $conn->query("SELECT COUNT(*) AS total FROM buku")) {
+    if ($row = $resBooks->fetch_assoc()) {
+        $totalBooksCount = (int) $row["total"];
+    }
+    $resBooks->free();
+}
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -13,14 +35,14 @@
         <h2 class="logo">📚 BookSpace</h2>
 
         <ul class="menu">
-            <li class="active"><a href="dashboard_siswa.html">🏠 Dashboard</a></li>
-            <li><a href="katalog_buku.html">📖 Katalog Buku</a></li>
-            <li><a href="peminjaman.html">📚 Peminjaman</a></li>
+            <li class="active"><a href="dashboard_siswa.php">🏠 Dashboard</a></li>
+            <li><a href="katalog_buku.php">📖 Katalog Buku</a></li>
+            <li><a href="peminjaman.php">📚 Peminjaman</a></li>
             <li><a href="riwayat.html">📋 Riwayat</a></li>
             <li><a href="profil.html">👤 Profil Saya</a></li>
         </ul>
 
-        <a href="index.html" class="logout">🚪 Keluar</a>
+        <a href="logout.php" class="logout">🚪 Keluar</a>
     </aside>
 
     <!-- MAIN CONTENT -->
@@ -36,7 +58,7 @@
             <div class="profile">
                 <span>👤</span>
                 <div>
-                    <h4>Pengguna</h4>
+                    <h4><?= htmlspecialchars($namaSiswa) ?></h4>
                     <small>Anggota Perpustakaan</small>
                 </div>
             </div>
@@ -60,7 +82,7 @@
                     Jelajahi berbagai koleksi buku menarik
                     dan tingkatkan pengetahuanmu bersama BookSpace.
                 </p>
-                <a href="katalog_buku.html" class="banner-button">
+                <a href="katalog_buku.php" class="banner-button">
                     Jelajahi Buku
                 </a>
             </div>
@@ -70,7 +92,7 @@
         <section class="statistics">
             <div class="stat-card">
                 <h3>📚</h3>
-                <h2 id="totalBooksCount">250</h2>
+                <h2 id="totalBooksCount"><?= $totalBooksCount ?></h2>
                 <p>Total Koleksi Buku</p>
             </div>
 
@@ -188,7 +210,7 @@
         document.querySelectorAll(".borrow-button")
             .forEach(function(button) {
                 button.addEventListener("click", function() {
-                    window.location.href = "katalog_buku.html";
+                    window.location.href = "katalog_buku.php";
                 });
             });
 
