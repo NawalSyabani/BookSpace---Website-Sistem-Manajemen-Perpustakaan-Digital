@@ -12,24 +12,58 @@ require_once __DIR__ . "/../config/koneksi.php";
 $pesan = "";
 $tipePesan = "info";
 
+function bukuHasColumn(mysqli $conn, string $col): bool
+{
+    $stmt = $conn->prepare("SHOW COLUMNS FROM `buku` LIKE ?");
+    if (!$stmt) {
+        return false;
+    }
+    $stmt->bind_param("s", $col);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    $exists = ($res && $res->num_rows > 0);
+    $stmt->close();
+    return $exists;
+}
+
+$colJudul = bukuHasColumn($conn, "Judul_Buku") ? "Judul_Buku" : (bukuHasColumn($conn, "judul_buku") ? "judul_buku" : (bukuHasColumn($conn, "Judul") ? "Judul" : (bukuHasColumn($conn, "judul") ? "judul" : null)));
+$colPenulis = bukuHasColumn($conn, "Penulis") ? "Penulis" : (bukuHasColumn($conn, "penulis") ? "penulis" : null);
+$colTahun = bukuHasColumn($conn, "Tahun_Terbit") ? "Tahun_Terbit" : (bukuHasColumn($conn, "tahun_terbit") ? "tahun_terbit" : (bukuHasColumn($conn, "Tahun") ? "Tahun" : null));
+$colKategori = bukuHasColumn($conn, "Kategori") ? "Kategori" : (bukuHasColumn($conn, "kategori") ? "kategori" : null);
+$colDeskripsi = bukuHasColumn($conn, "Deskripsi") ? "Deskripsi" : (bukuHasColumn($conn, "deskripsi") ? "deskripsi" : null);
+
 // Tambah buku baru ke tabel 'buku'
 if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["action"] ?? "") === "add_book") {
     $judul = trim($_POST["judul"] ?? "");
     $penulis = trim($_POST["penulis"] ?? "");
     $tahunTerbit = (int) ($_POST["tahun_terbit"] ?? 0);
     $kategori = trim($_POST["kategori"] ?? "");
+    $deskripsi = trim($_POST["deskripsi"] ?? "");
 
     if ($judul === "" || $penulis === "" || $tahunTerbit <= 0 || $kategori === "") {
         $pesan = "Semua field buku wajib diisi dengan benar.";
         $tipePesan = "error";
+    } elseif ($colJudul === null || $colPenulis === null || $colTahun === null || $colKategori === null) {
+        $pesan = "Struktur kolom pada tabel 'buku' belum sesuai.";
+        $tipePesan = "error";
     } else {
-        // Coba insert dengan nama kolom umum (sesuaikan jika struktur tabel 'buku' berbeda)
-        $stmt = $conn->prepare(
-            "INSERT INTO buku (Judul, Penulis, Tahun_Terbit, Kategori) VALUES (?, ?, ?, ?)"
-        );
+        $insertCols = ["`{$colJudul}`", "`{$colPenulis}`", "`{$colTahun}`", "`{$colKategori}`"];
+        $placeholders = ["?", "?", "?", "?"];
+        $types = "ssis";
+        $params = [$judul, $penulis, $tahunTerbit, $kategori];
+
+        if ($colDeskripsi !== null) {
+            $insertCols[] = "`{$colDeskripsi}`";
+            $placeholders[] = "?";
+            $types .= "s";
+            $params[] = $deskripsi !== "" ? $deskripsi : "Buku kategori {$kategori} karya {$penulis} (terbit tahun {$tahunTerbit}).";
+        }
+
+        $sqlInsert = "INSERT INTO `buku` (" . implode(", ", $insertCols) . ") VALUES (" . implode(", ", $placeholders) . ")";
+        $stmt = $conn->prepare($sqlInsert);
 
         if ($stmt) {
-            $stmt->bind_param("ssis", $judul, $penulis, $tahunTerbit, $kategori);
+            $stmt->bind_param($types, ...$params);
             if ($stmt->execute()) {
                 $pesan = "Buku berhasil ditambahkan ke database.";
                 $tipePesan = "success";
@@ -50,16 +84,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["action"] ?? "") === "delet
     $idBuku = (int) ($_POST["id_buku"] ?? 0);
 
     if ($idBuku > 0) {
-        // Deteksi otomatis nama kolom primary key (id_buku atau id)
-        $pkCol = "id_buku";
-        if ($colCheck = $conn->query("SHOW COLUMNS FROM buku LIKE 'id_buku'")) {
-            if ($colCheck->num_rows === 0) {
-                $pkCol = "id";
-            }
-            $colCheck->free();
-        }
+        $pkCol = bukuHasColumn($conn, "id_buku") ? "id_buku" : "id";
 
-        $stmt = $conn->prepare("DELETE FROM buku WHERE {$pkCol} = ?");
+        $stmt = $conn->prepare("DELETE FROM `buku` WHERE `{$pkCol}` = ?");
         if ($stmt) {
             $stmt->bind_param("i", $idBuku);
             if ($stmt->execute()) {
@@ -78,21 +105,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["action"] ?? "") === "delet
 $books = [];
 $icons = ["📕", "📗", "📘", "📙", "💻", "🏛️"];
 
-if ($res = $conn->query("SELECT * FROM buku")) {
+if ($res = $conn->query("SELECT * FROM `buku` ORDER BY `id_buku` ASC")) {
     $idx = 0;
     while ($row = $res->fetch_assoc()) {
         $idVal = $row["id_buku"] ?? ($row["id"] ?? 0);
-        $titleVal = $row["Judul"] ?? ($row["judul"] ?? "Tanpa Judul");
-        $writerVal = $row["Penulis"] ?? ($row["penulis"] ?? "Tidak Diketahui");
-        $yearVal = $row["Tahun_Terbit"] ?? ($row["tahun_terbit"] ?? ($row["Tahun"] ?? "-"));
-        $catVal = $row["Kategori"] ?? ($row["kategori"] ?? "Umum");
+        $titleVal = trim((string) ($row["Judul_Buku"] ?? ($row["judul_buku"] ?? ($row["Judul"] ?? ($row["judul"] ?? "Tanpa Judul")))));
+        $writerVal = trim((string) ($row["Penulis"] ?? ($row["penulis"] ?? "Tidak Diketahui")));
+        $yearVal = trim((string) ($row["Tahun_Terbit"] ?? ($row["tahun_terbit"] ?? ($row["Tahun"] ?? "-"))));
+        $catVal = trim((string) ($row["Kategori"] ?? ($row["kategori"] ?? "Umum")));
 
         $books[] = [
             "id" => (int) $idVal,
-            "title" => $titleVal,
-            "writer" => $writerVal,
-            "year" => (string) $yearVal,
-            "category" => $catVal,
+            "title" => $titleVal !== "" ? $titleVal : "Tanpa Judul",
+            "writer" => $writerVal !== "" ? $writerVal : "Tidak Diketahui",
+            "year" => $yearVal !== "" ? $yearVal : "-",
+            "category" => $catVal !== "" ? $catVal : "Umum",
             "icon" => $icons[$idx % count($icons)]
         ];
         $idx++;
@@ -192,11 +219,14 @@ if ($res = $conn->query("SELECT * FROM buku")) {
                         <input type="number" name="tahun_terbit" placeholder="Tahun terbit (cth: 2024)" min="1000" max="2099" required>
                         <select name="kategori" required>
                             <option value="">Pilih Kategori</option>
-                            <option value="novel">Novel</option>
-                            <option value="pendidikan">Pendidikan</option>
-                            <option value="teknologi">Teknologi</option>
-                            <option value="sejarah">Sejarah</option>
+                            <option value="Novel">Novel</option>
+                            <option value="Pendidikan">Pendidikan</option>
+                            <option value="Teknologi">Teknologi</option>
+                            <option value="Sejarah">Sejarah</option>
                         </select>
+                        <?php if ($colDeskripsi !== null): ?>
+                            <input type="text" name="deskripsi" placeholder="Deskripsi singkat buku (opsional)">
+                        <?php endif; ?>
                     </div>
                     <div style="margin-top: 12px; display: flex; gap: 8px;">
                         <button type="submit" class="btn-add">Simpan Buku</button>
@@ -255,7 +285,7 @@ if ($res = $conn->query("SELECT * FROM buku")) {
                                     <div class="book-cover"><?= htmlspecialchars($book["icon"]) ?></div>
                                     <h3><?= htmlspecialchars($book["title"]) ?></h3>
                                     <p><?= htmlspecialchars($book["writer"]) ?> • <?= htmlspecialchars($book["year"]) ?></p>
-                                    <small><?= htmlspecialchars(ucfirst($book["category"])) ?></small>
+                                    <small><?= htmlspecialchars(ucfirst(strtolower($book["category"]))) ?></small>
 
                                     <?php if ($book["id"] > 0): ?>
                                         <form method="POST" action="" onsubmit="return confirm('Hapus buku ini?');">

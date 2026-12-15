@@ -22,5 +22,5 @@ if (ini_get("session.use_cookies")) {
 session_destroy();
 
 // Arahkan kembali ke halaman login siswa
-header("Location: login.php");
+header("Location: ../siswa/login.php");
 exit;

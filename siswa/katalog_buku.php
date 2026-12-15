@@ -11,11 +11,14 @@ $idAnggota = (int) $_SESSION["id_anggota"];
 
 // Proses simpan peminjaman dari modal form ke tabel peminjaman
 if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["aksi"] ?? "") === "pinjam_modal") {
+    header("Content-Type: application/json; charset=UTF-8");
+
+    $idBukuPost   = (int) ($_POST["id_buku"] ?? 0);
     $judulDipilih = trim($_POST["judul_buku"] ?? "");
     $tglPinjam    = trim($_POST["tanggal_peminjaman"] ?? "");
     $tglKembali   = trim($_POST["tanggal_kembali"] ?? "");
 
-    if ($judulDipilih === "" || $tglPinjam === "" || $tglKembali === "") {
+    if (($idBukuPost <= 0 && $judulDipilih === "") || $tglPinjam === "" || $tglKembali === "") {
         echo json_encode(["ok" => false, "message" => "Lengkapi tanggal peminjaman dan pengembalian."]);
         exit;
     }
@@ -31,29 +34,44 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["aksi"] ?? "") === "pinjam_
         exit;
     }
 
-    // Cari id_buku berdasarkan Judul_Buku (jika buku sudah ada di tabel buku)
+    // Cari id_buku berdasarkan id_buku atau Judul_Buku / Judul di tabel buku
     $idBuku = 0;
-    $stmtBuku = $conn->prepare("SELECT id_buku FROM buku WHERE LOWER(Judul_Buku) = LOWER(?) LIMIT 1");
-    if ($stmtBuku) {
-        $stmtBuku->bind_param("s", $judulDipilih);
-        $stmtBuku->execute();
-        $resBuku = $stmtBuku->get_result();
-        if ($resBuku && $rowBuku = $resBuku->fetch_assoc()) {
-            $idBuku = (int) $rowBuku["id_buku"];
+    if ($idBukuPost > 0) {
+        $stmtBuku = $conn->prepare("SELECT id_buku FROM buku WHERE id_buku = ? LIMIT 1");
+        if ($stmtBuku) {
+            $stmtBuku->bind_param("i", $idBukuPost);
+            $stmtBuku->execute();
+            $resBuku = $stmtBuku->get_result();
+            if ($resBuku && $rowBuku = $resBuku->fetch_assoc()) {
+                $idBuku = (int) $rowBuku["id_buku"];
+            }
+            $stmtBuku->close();
         }
-        $stmtBuku->close();
+    }
+
+    if ($idBuku <= 0 && $judulDipilih !== "") {
+        $stmtBuku = $conn->prepare("SELECT id_buku FROM buku WHERE LOWER(TRIM(Judul_Buku)) = LOWER(?) LIMIT 1");
+        if ($stmtBuku) {
+            $stmtBuku->bind_param("s", $judulDipilih);
+            $stmtBuku->execute();
+            $resBuku = $stmtBuku->get_result();
+            if ($resBuku && $rowBuku = $resBuku->fetch_assoc()) {
+                $idBuku = (int) $rowBuku["id_buku"];
+            }
+            $stmtBuku->close();
+        }
     }
 
     if ($idBuku <= 0) {
         echo json_encode([
             "ok" => false,
-            "message" => "Judul buku '$judulDipilih' belum terdaftar di tabel buku database."
+            "message" => "Buku belum terdaftar di tabel buku database."
         ]);
         exit;
     }
 
     // Cek apakah buku sedang berstatus Dipinjam
-    $stmtCek = $conn->prepare("SELECT id_peminjaman FROM peminjaman WHERE id_buku = ? AND Status = 'Dipinjam' LIMIT 1");
+    $stmtCek = $conn->prepare("SELECT id_peminjaman FROM peminjaman WHERE id_buku = ? AND LOWER(TRIM(Status)) = 'dipinjam' LIMIT 1");
     $stmtCek->bind_param("i", $idBuku);
     $stmtCek->execute();
     $resCek = $stmtCek->get_result();
@@ -81,71 +99,67 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["aksi"] ?? "") === "pinjam_
     exit;
 }
 
-// Ambil judul buku yang saat ini berstatus 'Dipinjam' dari tabel peminjaman + buku
+// Ambil id_buku / judul buku yang saat ini berstatus 'Dipinjam'
+$borrowedIds = [];
 $borrowedTitles = [];
 $qBorrowed = $conn->query("
-    SELECT DISTINCT LOWER(b.Judul_Buku) AS judul_lower
+    SELECT DISTINCT p.id_buku, LOWER(TRIM(b.Judul_Buku)) AS judul_lower
     FROM peminjaman p
     INNER JOIN buku b ON p.id_buku = b.id_buku
-    WHERE p.Status = 'Dipinjam'
+    WHERE LOWER(TRIM(p.Status)) = 'dipinjam'
 ");
 if ($qBorrowed) {
     while ($row = $qBorrowed->fetch_assoc()) {
-        $borrowedTitles[] = $row["judul_lower"];
+        $borrowedIds[] = (int) $row["id_buku"];
+        $borrowedTitles[] = (string) $row["judul_lower"];
     }
     $qBorrowed->free();
 }
 
-$booksCatalog = [
-    [
-        "title" => "Laskar Pelangi",
-        "author" => "Andrea Hirata",
-        "category" => "Novel",
-        "coverClass" => "cover-one",
-        "icon" => "📕",
-        "description" => "Kisah persahabatan dan perjuangan lima anak dari Belitung dalam meraih cita-cita."
-    ],
-    [
-        "title" => "Bumi",
-        "author" => "Tere Liye",
-        "category" => "Novel",
-        "coverClass" => "cover-two",
-        "icon" => "📗",
-        "description" => "Petualangan Raib dan teman-temannya menjelajahi dunia paralel yang penuh misteri."
-    ],
-    [
-        "title" => "Atomic Habits",
-        "author" => "James Clear",
-        "category" => "Pendidikan",
-        "coverClass" => "cover-three",
-        "icon" => "📘",
-        "description" => "Buku yang membahas perubahan kecil dan kebiasaan baik untuk mencapai hasil yang luar biasa."
-    ],
-    [
-        "title" => "Negeri 5 Menara",
-        "author" => "Ahmad Fuadi",
-        "category" => "Novel",
-        "coverClass" => "cover-four",
-        "icon" => "📙",
-        "description" => "Kisah 6 santri yang belajar tentang perjuangan, persahabatan dan impian pondok di Madani."
-    ],
-    [
-        "title" => "Dasar Pemrograman Modern",
-        "author" => "Budi Raharjo",
-        "category" => "Teknologi",
-        "coverClass" => "cover-five",
-        "icon" => "💻",
-        "description" => "Pengantar dasar logika pemrograman, struktur data, dan cara berpikir sistematis menyelesaikan masalah."
-    ],
-    [
-        "title" => "Jejak Sejarah Nusantara",
-        "author" => "Sartono Kartodirdjo",
-        "category" => "Sejarah",
-        "coverClass" => "cover-six",
-        "icon" => "🏛️",
-        "description" => "Catatan perjalanan sejarah Nusantara dari masa kerajaan klasik hingga era kemerdekaan Indonesia."
-    ],
-];
+// Ambil seluruh buku langsung dari tabel 'buku' agar sinkron dengan admin/data_buku.php
+$booksCatalog = [];
+$coverClasses = ["cover-one", "cover-two", "cover-three", "cover-four", "cover-five", "cover-six"];
+$icons = ["📕", "📗", "📘", "📙", "💻", "🏛️"];
+
+$qBooks = $conn->query("SELECT * FROM `buku` ORDER BY `id_buku` ASC");
+if ($qBooks) {
+    $idx = 0;
+    while ($row = $qBooks->fetch_assoc()) {
+        $idBukuRow = (int) ($row["id_buku"] ?? ($row["id"] ?? 0));
+        $titleRow = trim((string) ($row["Judul_Buku"] ?? ($row["judul_buku"] ?? ($row["Judul"] ?? ($row["judul"] ?? "Tanpa Judul")))));
+        $authorRow = trim((string) ($row["Penulis"] ?? ($row["penulis"] ?? "Tidak Diketahui")));
+        $categoryRow = trim((string) ($row["Kategori"] ?? ($row["kategori"] ?? "Umum")));
+        $yearRow = trim((string) ($row["Tahun_Terbit"] ?? ($row["tahun_terbit"] ?? ($row["Tahun"] ?? ""))));
+        $descRow = trim((string) ($row["Deskripsi"] ?? ($row["deskripsi"] ?? "")));
+
+        $titleClean = $titleRow !== "" ? $titleRow : "Tanpa Judul";
+        $authorClean = $authorRow !== "" ? $authorRow : "Tidak Diketahui";
+        $categoryClean = ucfirst(strtolower($categoryRow !== "" ? $categoryRow : "Umum"));
+
+        if ($descRow === "") {
+            $descRow = $yearRow !== ""
+                ? "Buku kategori {$categoryClean} karya {$authorClean} (terbit tahun {$yearRow})."
+                : "Buku kategori {$categoryClean} karya {$authorClean}.";
+        }
+
+        $isBorrowed = in_array($idBukuRow, $borrowedIds, true)
+            || in_array(strtolower($titleClean), $borrowedTitles, true);
+
+        $booksCatalog[] = [
+            "id_buku"     => $idBukuRow,
+            "title"       => $titleClean,
+            "author"      => $authorClean,
+            "year"        => $yearRow,
+            "category"    => $categoryClean,
+            "coverClass"  => $coverClasses[$idx % count($coverClasses)],
+            "icon"        => $icons[$idx % count($icons)],
+            "description" => $descRow,
+            "isBorrowed"  => $isBorrowed,
+        ];
+        $idx++;
+    }
+    $qBooks->free();
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -198,24 +212,30 @@ $booksCatalog = [
         <section class="book-section">
             <h2>Daftar Buku</h2>
             <div class="book-container">
-                <?php foreach ($booksCatalog as $book): ?>
-                    <?php
-                    $isBorrowed = in_array(strtolower($book["title"]), $borrowedTitles, true);
-                    $statusLabel = $isBorrowed ? "Dipinjam" : "Tersedia";
-                    $statusClass = $isBorrowed ? "unavailable" : "available";
-                    ?>
-                    <div
-                        class="book-card"
-                        data-category="<?= htmlspecialchars($book["category"]) ?>"
-                        data-description="<?= htmlspecialchars($book["description"]) ?>"
-                    >
-                        <div class="book-cover <?= htmlspecialchars($book["coverClass"]) ?>"><?= $book["icon"] ?></div>
-                        <h3><?= htmlspecialchars($book["title"]) ?></h3>
-                        <p><?= htmlspecialchars($book["author"]) ?></p>
-                        <span class="<?= $statusClass ?>"><?= $statusLabel ?></span>
-                        <button type="button">Detail Buku</button>
-                    </div>
-                <?php endforeach; ?>
+                <?php if (count($booksCatalog) > 0): ?>
+                    <?php foreach ($booksCatalog as $book): ?>
+                        <?php
+                        $isBorrowed = !empty($book["isBorrowed"]);
+                        $statusLabel = $isBorrowed ? "Dipinjam" : "Tersedia";
+                        $statusClass = $isBorrowed ? "unavailable" : "available";
+                        ?>
+                        <div
+                            class="book-card"
+                            data-id="<?= (int) $book["id_buku"] ?>"
+                            data-category="<?= htmlspecialchars($book["category"]) ?>"
+                            data-year="<?= htmlspecialchars($book["year"]) ?>"
+                            data-description="<?= htmlspecialchars($book["description"]) ?>"
+                        >
+                            <div class="book-cover <?= htmlspecialchars($book["coverClass"]) ?>"><?= $book["icon"] ?></div>
+                            <h3><?= htmlspecialchars($book["title"]) ?></h3>
+                            <p><?= htmlspecialchars($book["author"]) ?></p>
+                            <span class="<?= $statusClass ?>"><?= $statusLabel ?></span>
+                            <button type="button">Detail Buku</button>
+                        </div>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <p>Belum ada buku yang tersedia di katalog.</p>
+                <?php endif; ?>
             </div>
 
             <p id="emptyMessage" class="empty-message" style="display: none;">
@@ -278,10 +298,10 @@ $booksCatalog = [
             bookCards.forEach(function(book) {
                 const title = book.querySelector("h3").textContent.toLowerCase();
                 const author = book.querySelector("p").textContent.toLowerCase();
-                const category = book.dataset.category;
+                const category = (book.dataset.category || "").toLowerCase();
 
                 const matchSearch = title.includes(keyword) || author.includes(keyword);
-                const matchCategory = activeCategory === "Semua" || category === activeCategory;
+                const matchCategory = activeCategory.toLowerCase() === "semua" || category === activeCategory.toLowerCase();
 
                 if (matchSearch && matchCategory) {
                     book.style.display = "block";
@@ -313,13 +333,14 @@ $booksCatalog = [
             const detailButton = book.querySelector("button");
 
             detailButton.addEventListener("click", function() {
+                const idBuku = Number(book.dataset.id || 0);
                 const title = book.querySelector("h3").textContent.trim();
                 const author = book.querySelector("p").textContent.trim();
                 const category = book.dataset.category;
                 const description = book.dataset.description;
                 const status = book.querySelector("span").textContent.trim();
 
-                selectedBook = { title, author, category, description, status };
+                selectedBook = { id_buku: idBuku, title, author, category, description, status };
 
                 document.getElementById("modalTitle").textContent = title;
                 document.getElementById("modalAuthor").textContent = "Penulis: " + author;
@@ -383,6 +404,7 @@ $booksCatalog = [
 
             const formData = new URLSearchParams();
             formData.append("aksi", "pinjam_modal");
+            formData.append("id_buku", String(selectedBook.id_buku || 0));
             formData.append("judul_buku", selectedBook.title);
             formData.append("tanggal_peminjaman", borrowDate);
             formData.append("tanggal_kembali", returnDate);
