@@ -1,20 +1,17 @@
 <?php
 session_start();
 
-// Cek apakah sudah login dan berperan sebagai admin
-if (!isset($_SESSION["id_anggota"]) || strtolower($_SESSION["role"] ?? "") !== "admin") {
+if (!isset($_SESSION["id_anggota"]) || strtolower((string) ($_SESSION["role"] ?? "")) !== "admin") {
     header("Location: ../auth/index.php");
     exit;
 }
 
 require_once __DIR__ . "/../config/koneksi.php";
+$conn->set_charset("utf8mb4");
 
-$summary = [
-    "total"        => 0,
-    "dipinjam"     => 0,
-    "dikembalikan" => 0,
-    "terlambat"    => 0,
-];
+function eLap($val): string {
+    return htmlspecialchars((string) $val, ENT_QUOTES, "UTF-8");
+}
 
 $monthsOrder = [
     "01" => ["label" => "Januari",   "color" => "#4e79a7"],
@@ -31,121 +28,68 @@ $monthsOrder = [
     "12" => ["label" => "Desember",  "color" => "#285943"],
 ];
 
-$monthlyCounts = [];
-foreach ($monthsOrder as $mKey => $info) {
-    $monthlyCounts[$mKey] = 0;
-}
+$monthlyCounts = array_fill_keys(array_keys($monthsOrder), 0);
+$tahunTersedia = [];
+$tahunDipilih = (isset($_GET["tahun"]) && preg_match('/^\d{4}$/', (string) $_GET["tahun"]))
+    ? (string) $_GET["tahun"]
+    : "semua";
 
-if ($tblRes = $conn->query("SHOW TABLES LIKE 'peminjaman'")) {
-    if ($tblRes->num_rows > 0) {
-        $cols = [];
-        if ($colRes = $conn->query("SHOW COLUMNS FROM peminjaman")) {
-            while ($c = $colRes->fetch_assoc()) {
-                $cols[] = $c["Field"];
-            }
-            $colRes->free();
-        }
-
-        $statusCol = null;
-        foreach (["Status", "status", "status_peminjaman"] as $cand) {
-            if (in_array($cand, $cols, true)) {
-                $statusCol = $cand;
-                break;
-            }
-        }
-
-        $dueCol = null;
-        foreach (["Tanggal_Kembali", "tanggal_kembali", "Jatuh_Tempo", "jatuh_tempo", "Tenggat", "tenggat"] as $cand) {
-            if (in_array($cand, $cols, true)) {
-                $dueCol = $cand;
-                break;
-            }
-        }
-
-        $borrowCol = null;
-        foreach (["Tanggal_Peminjaman", "tanggal_peminjaman", "Tanggal_Pinjam", "tanggal_pinjam"] as $cand) {
-            if (in_array($cand, $cols, true)) {
-                $borrowCol = $cand;
-                break;
-            }
-        }
-
-        if ($statusCol !== null) {
-            $isReturnedExpr = "LOWER(TRIM(`{$statusCol}`)) IN ('dikembalikan', 'kembali', 'selesai')";
-            $isLateExpr = ($dueCol !== null)
-                ? "NOT ({$isReturnedExpr}) AND `{$dueCol}` IS NOT NULL AND `{$dueCol}` < CURDATE()"
-                : "0";
-            $isActiveOnTimeExpr = ($dueCol !== null)
-                ? "NOT ({$isReturnedExpr}) AND NOT ({$isLateExpr})"
-                : "NOT ({$isReturnedExpr})";
-
-            $sql = "SELECT
-                        COUNT(*) AS total_baris,
-                        SUM(CASE WHEN {$isActiveOnTimeExpr} THEN 1 ELSE 0 END) AS jml_pinjam,
-                        SUM(CASE WHEN {$isReturnedExpr} THEN 1 ELSE 0 END) AS jml_kembali,
-                        SUM(CASE WHEN {$isLateExpr} THEN 1 ELSE 0 END) AS jml_terlambat
-                    FROM peminjaman";
-
-            if ($qRes = $conn->query($sql)) {
-                if ($row = $qRes->fetch_assoc()) {
-                    $summary["total"] = (int) ($row["total_baris"] ?? 0);
-                    $summary["dipinjam"] = (int) ($row["jml_pinjam"] ?? 0);
-                    $summary["dikembalikan"] = (int) ($row["jml_kembali"] ?? 0);
-                    $summary["terlambat"] = (int) ($row["jml_terlambat"] ?? 0);
-                }
-                $qRes->free();
-            }
-        }
-
-        if ($borrowCol !== null) {
-            $sqlMonth = "SELECT DATE_FORMAT(`{$borrowCol}`, '%m') AS bln, COUNT(*) AS jml
-                         FROM peminjaman
-                         WHERE `{$borrowCol}` IS NOT NULL
-                         GROUP BY DATE_FORMAT(`{$borrowCol}`, '%m')";
-            if ($mRes = $conn->query($sqlMonth)) {
-                while ($mRow = $mRes->fetch_assoc()) {
-                    $blnCode = (string) ($mRow["bln"] ?? "");
-                    if (array_key_exists($blnCode, $monthlyCounts)) {
-                        $monthlyCounts[$blnCode] = (int) ($mRow["jml"] ?? 0);
-                    }
-                }
-                $mRes->free();
-            }
+if ($qThn = $conn->query("SELECT DISTINCT YEAR(`Tanggal_Peminjaman`) AS thn FROM `peminjaman` WHERE `Tanggal_Peminjaman` IS NOT NULL ORDER BY thn DESC")) {
+    while ($r = $qThn->fetch_assoc()) {
+        if (!empty($r["thn"])) {
+            $tahunTersedia[] = (string) $r["thn"];
         }
     }
-    $tblRes->free();
+    $qThn->free();
 }
 
-$maxMonthVal = max($monthlyCounts);
-$barItems = [];
-foreach ($monthsOrder as $mKey => $info) {
-    $countVal = $monthlyCounts[$mKey];
-    $heightPct = ($maxMonthVal > 0) ? (int) round(($countVal / $maxMonthVal) * 100) : 0;
-    $barItems[] = [
-        "key"    => $mKey,
-        "label"  => $info["label"],
-        "color"  => $info["color"],
-        "count"  => $countVal,
-        "height" => $heightPct,
-    ];
+$where = ($tahunDipilih !== "semua") ? " WHERE YEAR(`Tanggal_Peminjaman`) = " . (int) $tahunDipilih : "";
+$summary = ["dipinjam" => 0, "dikembalikan" => 0, "terlambat" => 0];
+
+$sqlSum = "
+    SELECT
+        SUM(CASE WHEN LOWER(TRIM(`Status`)) IN ('dikembalikan','kembali','selesai') THEN 1 ELSE 0 END) AS kembali,
+        SUM(CASE WHEN LOWER(TRIM(`Status`)) NOT IN ('dikembalikan','kembali','selesai')
+                  AND (LOWER(TRIM(`Status`)) = 'terlambat' OR (`Tanggal_Kembali` IS NOT NULL AND `Tanggal_Kembali` < CURDATE())) THEN 1 ELSE 0 END) AS telat,
+        SUM(CASE WHEN LOWER(TRIM(`Status`)) NOT IN ('dikembalikan','kembali','selesai')
+                  AND LOWER(TRIM(`Status`)) != 'terlambat'
+                  AND (`Tanggal_Kembali` IS NULL OR `Tanggal_Kembali` >= CURDATE()) THEN 1 ELSE 0 END) AS aktif
+    FROM `peminjaman`{$where}
+";
+if ($qSum = $conn->query($sqlSum)) {
+    if ($r = $qSum->fetch_assoc()) {
+        $summary["dipinjam"]     = (int) ($r["aktif"] ?? 0);
+        $summary["dikembalikan"] = (int) ($r["kembali"] ?? 0);
+        $summary["terlambat"]    = (int) ($r["telat"] ?? 0);
+    }
+    $qSum->free();
 }
 
-// Hitung persentase & gradien diagram lingkaran status peminjaman
-$totalStatus = $summary["dipinjam"] + $summary["dikembalikan"] + $summary["terlambat"];
-$pctDipinjam = 0.0;
-$pctDikembalikan = 0.0;
-$pctTerlambat = 0.0;
+$sqlM = "SELECT DATE_FORMAT(`Tanggal_Peminjaman`, '%m') AS bln, COUNT(*) AS jml FROM `peminjaman`"
+    . ($where !== "" ? $where . " AND `Tanggal_Peminjaman` IS NOT NULL" : " WHERE `Tanggal_Peminjaman` IS NOT NULL")
+    . " GROUP BY DATE_FORMAT(`Tanggal_Peminjaman`, '%m')";
+if ($qM = $conn->query($sqlM)) {
+    while ($r = $qM->fetch_assoc()) {
+        $b = (string) ($r["bln"] ?? "");
+        if (isset($monthlyCounts[$b])) {
+            $monthlyCounts[$b] = (int) ($r["jml"] ?? 0);
+        }
+    }
+    $qM->free();
+}
+
+$maxM = max($monthlyCounts);
+$totalStatus = array_sum($summary);
+$pctD = $totalStatus > 0 ? ($summary["dipinjam"] / $totalStatus) * 100 : 0;
+$pctK = $totalStatus > 0 ? ($summary["dikembalikan"] / $totalStatus) * 100 : 0;
+$pctT = $totalStatus > 0 ? max(0.0, 100.0 - $pctD - $pctK) : 0;
 
 if ($totalStatus > 0) {
-    $pctDipinjam = ($summary["dipinjam"] / $totalStatus) * 100;
-    $pctDikembalikan = ($summary["dikembalikan"] / $totalStatus) * 100;
-    $pctTerlambat = max(0.0, 100.0 - $pctDipinjam - $pctDikembalikan);
-
-    $stop1 = number_format($pctDipinjam, 1, ".", "");
-    $stop2 = number_format($pctDipinjam + $pctDikembalikan, 1, ".", "");
-    $statusPieStyle = "background: conic-gradient(#f0ad4e 0% {$stop1}%, #285943 {$stop1}% {$stop2}%, #c63b3b {$stop2}% 100%);";
+    $s1 = number_format($pctD, 1, ".", "");
+    $s2 = number_format($pctD + $pctK, 1, ".", "");
+    $pieStyle = "background: conic-gradient(#f0ad4e 0% {$s1}%, #285943 {$s1}% {$s2}%, #c63b3b {$s2}% 100%);";
 } else {
-    $statusPieStyle = "background: #e5e7eb;";
+    $pieStyle = "background: #e5e7eb;";
 }
 ?>
 <!DOCTYPE html>
@@ -155,75 +99,69 @@ if ($totalStatus > 0) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laporan - BookSpace</title>
     <link rel="stylesheet" href="laporan.css">
+    <style>
+        .bar-chart { display: flex !important; align-items: flex-end !important; gap: 8px; height: 220px; padding: 12px 0; }
+        .bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+        .bar-item .bar { width: 100%; max-width: 34px; border-radius: 6px 6px 0 0; min-height: 4px; }
+    </style>
 </head>
 <body>
+<div class="container">
+    <aside class="sidebar">
+        <h2>BookSpace</h2>
+        <nav>
+            <a href="dashboard_admin.php">Dashboard</a>
+            <a href="data_buku.php">Buku</a>
+            <a href="data_anggota.php">Anggota</a>
+            <a href="peminjaman.php">Status Peminjaman</a>
+            <a href="laporan.php" class="active">Laporan</a>
+            <a href="logout.php">Log Out</a>
+        </nav>
+    </aside>
 
-    <div class="container">
+    <main class="main-content">
+        <h1>Laporan</h1>
 
-        <!-- Sidebar Admin -->
-        <aside class="sidebar">
-            <h2>BookSpace</h2>
+        <form method="GET" action="laporan.php" style="margin-bottom:16px;display:flex;gap:8px;align-items:center;">
+            <label for="tahun">Tahun:</label>
+            <select name="tahun" id="tahun" onchange="this.form.submit()">
+                <option value="semua" <?= $tahunDipilih === "semua" ? "selected" : "" ?>>Semua Tahun</option>
+                <?php foreach ($tahunTersedia as $thn): ?>
+                    <option value="<?= eLap($thn) ?>" <?= $tahunDipilih === $thn ? "selected" : "" ?>><?= eLap($thn) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </form>
 
-            <nav>
-                <a href="dashboard_admin.php">Dashboard</a>
-                <a href="data_buku.php">Buku</a>
-                <a href="data_anggota.php">Anggota</a>
-                <a href="peminjaman.php">Status Peminjaman</a>
-                <a href="laporan.php" class="active">Laporan</a>
-                <a href="logout.php">Log Out</a>
-            </nav>
-        </aside>
-
-        <!-- Konten Utama -->
-        <main class="main-content">
-
-            <h1>Laporan</h1>
-
-            <section class="report-container">
-
-                <!-- Diagram Batang -->
-                <div class="chart-box">
-                    <h2>Statistik Peminjaman</h2>
-                    <p>Jumlah peminjaman buku setiap bulan (dari database)</p>
-
-                    <div class="bar-chart">
-                        <?php foreach ($barItems as $item): ?>
-                            <div class="bar-item">
-                                <small class="bar-count"><?= (int) $item["count"] ?></small>
-                                <div class="bar" style="height: <?= (int) $item["height"] ?>%; background-color: <?= htmlspecialchars($item["color"]) ?>;"></div>
-                                <span><?= htmlspecialchars($item["label"]) ?></span>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
+        <section class="report-container">
+            <div class="chart-box">
+                <h2>Statistik Peminjaman</h2>
+                <p>Jumlah peminjaman buku setiap bulan (dari database)</p>
+                <div class="bar-chart">
+                    <?php foreach ($monthsOrder as $key => $info):
+                        $c = $monthlyCounts[$key];
+                        $h = $maxM > 0 ? (int) round(($c / $maxM) * 100) : 0;
+                    ?>
+                        <div class="bar-item">
+                            <small class="bar-count"><?= $c ?></small>
+                            <div class="bar" style="height: <?= $c > 0 ? max($h, 12) : 2 ?>%; background-color: <?= eLap($info["color"]) ?>;"></div>
+                            <span><?= eLap($info["label"]) ?></span>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
+            </div>
 
-                <!-- Diagram Lingkaran Status -->
-                <div class="chart-box">
-                    <h2>Status Peminjaman</h2>
-                    <p>Perbandingan status peminjaman buku (Total: <strong><?= (int) $totalStatus ?></strong>)</p>
-
-                    <div class="pie-chart pie-status" id="statusPieChart" style="<?= htmlspecialchars($statusPieStyle) ?>"></div>
-
-                    <div class="chart-legend">
-                        <span>
-                            <i class="dot s-dipinjam"></i>
-                            Dipinjam (<strong id="countDipinjam"><?= (int) $summary["dipinjam"] ?></strong> • <strong><?= number_format($pctDipinjam, 0) ?>%</strong>)
-                        </span>
-                        <span>
-                            <i class="dot s-dikembalikan"></i>
-                            Dikembalikan (<strong id="countDikembalikan"><?= (int) $summary["dikembalikan"] ?></strong> • <strong><?= number_format($pctDikembalikan, 0) ?>%</strong>)
-                        </span>
-                        <span>
-                            <i class="dot s-terlambat"></i>
-                            Terlambat (<strong id="countTerlambat"><?= (int) $summary["terlambat"] ?></strong> • <strong><?= number_format($pctTerlambat, 0) ?>%</strong>)
-                        </span>
-                    </div>
+            <div class="chart-box">
+                <h2>Status Peminjaman</h2>
+                <p>Perbandingan status peminjaman buku (Total: <strong><?= $totalStatus ?></strong>)</p>
+                <div class="pie-chart pie-status" style="<?= eLap($pieStyle) ?>"></div>
+                <div class="chart-legend">
+                    <span><i class="dot s-dipinjam"></i> Dipinjam (<strong><?= $summary["dipinjam"] ?></strong> • <strong><?= number_format($pctD, 0) ?>%</strong>)</span>
+                    <span><i class="dot s-dikembalikan"></i> Dikembalikan (<strong><?= $summary["dikembalikan"] ?></strong> • <strong><?= number_format($pctK, 0) ?>%</strong>)</span>
+                    <span><i class="dot s-terlambat"></i> Terlambat (<strong><?= $summary["terlambat"] ?></strong> • <strong><?= number_format($pctT, 0) ?>%</strong>)</span>
                 </div>
-
-            </section>
-
-        </main>
-    </div>
-
+            </div>
+        </section>
+    </main>
+</div>
 </body>
 </html>

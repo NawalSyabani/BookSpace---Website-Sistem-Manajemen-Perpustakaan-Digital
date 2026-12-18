@@ -1,51 +1,77 @@
 <?php
 session_start();
 
-// Cek apakah sudah login dan berperan sebagai admin
-if (!isset($_SESSION["id_anggota"]) || strtolower($_SESSION["role"] ?? "") !== "admin") {
+if (!isset($_SESSION["id_anggota"]) || strtolower((string) ($_SESSION["role"] ?? "")) !== "admin") {
     header("Location: ../auth/index.php");
     exit;
 }
 
 require_once __DIR__ . "/../config/koneksi.php";
+$conn->set_charset("utf8mb4");
+
+function eDash($val): string {
+    return htmlspecialchars((string) $val, ENT_QUOTES, "UTF-8");
+}
+
+function scalarInt(mysqli $conn, string $sql): int {
+    $res = $conn->query($sql);
+    if (!$res) {
+        return 0;
+    }
+    $row = $res->fetch_assoc();
+    $res->free();
+    return (int) ($row["c"] ?? 0);
+}
 
 $namaAdmin = $_SESSION["nama"] ?? "Admin";
 
-// Nilai awal (fallback jika query belum disesuaikan dengan nama tabel/kolom)
-$totalBooks   = 6;
-$totalMembers = 1;
-$activeLoans  = 0;
-$lateLoans    = 0;
+$totalBooks   = scalarInt($conn, "SELECT COUNT(*) AS c FROM `buku`");
+$totalMembers = scalarInt($conn, "SELECT COUNT(*) AS c FROM `anggota`");
+$activeLoans  = scalarInt($conn, "SELECT COUNT(*) AS c FROM `peminjaman` WHERE LOWER(TRIM(`Status`)) = 'dipinjam'");
+$lateLoans    = scalarInt(
+    $conn,
+    "SELECT COUNT(*) AS c FROM `peminjaman`
+     WHERE LOWER(TRIM(`Status`)) NOT IN ('dikembalikan', 'kembali', 'selesai')
+       AND (LOWER(TRIM(`Status`)) = 'terlambat' OR (`Tanggal_Kembali` IS NOT NULL AND `Tanggal_Kembali` < CURDATE()))"
+);
 
-// 1. Hitung total buku (sesuaikan nama tabel jika bukan 'buku')
-if ($resBooks = $conn->query("SELECT COUNT(*) AS total FROM buku")) {
-    if ($row = $resBooks->fetch_assoc()) {
-        $totalBooks = (int) $row["total"];
+$monthlyCounts = array_fill(1, 12, 0);
+$resMonth = $conn->query(
+    "SELECT MONTH(`Tanggal_Peminjaman`) AS bln, COUNT(*) AS jml
+     FROM `peminjaman`
+     WHERE `Tanggal_Peminjaman` IS NOT NULL
+     GROUP BY MONTH(`Tanggal_Peminjaman`)"
+);
+if ($resMonth) {
+    while ($r = $resMonth->fetch_assoc()) {
+        $m = (int) ($r["bln"] ?? 0);
+        if ($m >= 1 && $m <= 12) {
+            $monthlyCounts[$m] = (int) ($r["jml"] ?? 0);
+        }
     }
-    $resBooks->free();
+    $resMonth->free();
 }
 
-// 2. Hitung total anggota siswa
-if ($resMembers = $conn->query("SELECT COUNT(*) AS total FROM anggota WHERE LOWER(Role) = 'siswa'")) {
-    if ($row = $resMembers->fetch_assoc()) {
-        $totalMembers = (int) $row["total"];
-    }
-    $resMembers->free();
-}
+$maxMonth = max($monthlyCounts);
+$monthLabels = [
+    1 => "Jan", 2 => "Feb", 3 => "Mar", 4 => "Apr", 5 => "Mei", 6 => "Jun",
+    7 => "Jul", 8 => "Agu", 9 => "Sep", 10 => "Okt", 11 => "Nov", 12 => "Des",
+];
 
-// 3. Hitung peminjaman aktif & terlambat (sesuaikan nama tabel & kolom jika berbeda)
-if ($resActive = $conn->query("SELECT COUNT(*) AS total FROM peminjaman WHERE Status = 'Dipinjam'")) {
-    if ($row = $resActive->fetch_assoc()) {
-        $activeLoans = (int) $row["total"];
+$activities = [];
+$resAct = $conn->query(
+    "SELECT p.`Status`, p.`Tanggal_Peminjaman`, a.`Nama`, b.`Judul_Buku`
+     FROM `peminjaman` p
+     LEFT JOIN `anggota` a ON p.`id_anggota` = a.`id_anggota`
+     LEFT JOIN `buku` b ON p.`id_buku` = b.`id_buku`
+     ORDER BY p.`id_peminjaman` DESC
+     LIMIT 5"
+);
+if ($resAct) {
+    while ($row = $resAct->fetch_assoc()) {
+        $activities[] = $row;
     }
-    $resActive->free();
-}
-
-if ($resLate = $conn->query("SELECT COUNT(*) AS total FROM peminjaman WHERE Status = 'Dipinjam' AND Tanggal_Kembali < CURDATE()")) {
-    if ($row = $resLate->fetch_assoc()) {
-        $lateLoans = (int) $row["total"];
-    }
-    $resLate->free();
+    $resAct->free();
 }
 ?>
 <!DOCTYPE html>
@@ -54,131 +80,83 @@ if ($resLate = $conn->query("SELECT COUNT(*) AS total FROM peminjaman WHERE Stat
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Admin - BookSpace</title>
-
-    <!-- Menghubungkan file CSS -->
     <link rel="stylesheet" href="dashboard_admin.css">
+    <style>
+        .chart-placeholder { display: flex !important; align-items: flex-end !important; gap: 8px; height: 210px; padding: 14px; background: #fff; border-radius: 10px; }
+        .chart-placeholder .bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; background: none !important; }
+        .bar-fill { width: 100%; max-width: 34px; background: #2e6f56; border-radius: 6px 6px 0 0; }
+        .bar small { margin-bottom: 4px; font-weight: 700; color: #1f2937; }
+        .bar span { margin-top: 6px; font-size: 12px; color: #374151; }
+        .card a { color: inherit; text-decoration: none; }
+    </style>
 </head>
 <body>
+<div class="container">
+    <aside class="sidebar">
+        <h2>BookSpace</h2>
+        <nav>
+            <a href="dashboard_admin.php" class="active">Dashboard</a>
+            <a href="data_buku.php">Buku</a>
+            <a href="data_anggota.php">Anggota</a>
+            <a href="peminjaman.php">Status Peminjaman</a>
+            <a href="laporan.php">Laporan</a>
+            <a href="logout.php">Log Out</a>
+        </nav>
+    </aside>
 
-    <div class="container">
-
-        <!-- Sidebar / Menu Navigasi -->
-        <aside class="sidebar">
-            <h2>BookSpace</h2>
-
-            <nav>
-                <a href="dashboard_admin.php" class="active">Dashboard</a>
-                <a href="data_buku.php">Buku</a>
-                <a href="data_anggota.php">Anggota</a>
-                <a href="peminjaman.php">Status Peminjaman</a>
-                <a href="laporan.php">Laporan</a>
-                <a href="logout.php">Log Out</a>
-            </nav>
-        </aside>
-
-        <!-- Konten Utama Dashboard -->
-        <main class="main-content">
-
-            <div class="page-header">
-                <div>
-                    <h1>Dashboard Admin</h1>
-                    <p>Selamat datang, <strong><?= htmlspecialchars($namaAdmin) ?></strong>, di halaman Admin BookSpace.</p>
-                </div>
-                <div class="quick-actions">
-                    <a href="data_buku.php" class="btn-primary">+ Kelola Buku</a>
-                    <a href="peminjaman.php" class="btn-secondary">Cek Peminjaman</a>
-                </div>
+    <main class="main-content">
+        <div class="page-header">
+            <div>
+                <h1>Dashboard Admin</h1>
+                <p>Selamat datang, <strong><?= eDash($namaAdmin) ?></strong>, di halaman Admin BookSpace.</p>
             </div>
+            <div class="quick-actions">
+                <a href="data_buku.php" class="btn-primary">+ Kelola Buku</a>
+                <a href="peminjaman.php" class="btn-secondary">Cek Peminjaman</a>
+            </div>
+        </div>
 
-            <!-- Ringkasan Data -->
-            <section class="summary">
+        <section class="summary">
+            <div class="card"><a href="data_buku.php"><h3>Total Buku</h3><p><?= $totalBooks ?></p></a></div>
+            <div class="card"><a href="data_anggota.php"><h3>Anggota</h3><p><?= $totalMembers ?></p></a></div>
+            <div class="card"><a href="peminjaman.php?status=Dipinjam"><h3>Peminjaman</h3><p><?= $activeLoans ?></p></a></div>
+            <div class="card"><a href="peminjaman.php?status=Terlambat"><h3>Terlambat</h3><p><?= $lateLoans ?></p></a></div>
+        </section>
 
-                <div class="card">
-                    <h3>Total Buku</h3>
-                    <p id="totalBooks"><?= $totalBooks ?></p>
-                </div>
+        <section class="statistics">
+            <h2>Statistik Peminjaman (Bulanan)</h2>
+            <div class="chart-placeholder" id="monthlyChart">
+                <?php foreach ($monthLabels as $m => $label):
+                    $cnt = $monthlyCounts[$m];
+                    $pct = $maxMonth > 0 ? (int) round(($cnt / $maxMonth) * 100) : 0;
+                ?>
+                    <div class="bar">
+                        <small><?= $cnt ?></small>
+                        <div class="bar-fill" style="height: <?= $cnt > 0 ? max($pct, 12) : 2 ?>%;"></div>
+                        <span><?= eDash($label) ?></span>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </section>
 
-                <div class="card">
-                    <h3>Anggota</h3>
-                    <p id="totalMembers"><?= $totalMembers ?></p>
-                </div>
-
-                <div class="card">
-                    <h3>Peminjaman</h3>
-                    <p id="activeLoans"><?= $activeLoans ?></p>
-                </div>
-
-                <div class="card">
-                    <h3>Terlambat</h3>
-                    <p id="lateLoans"><?= $lateLoans ?></p>
-                </div>
-
-            </section>
-
-            <!-- Statistik Peminjaman -->
-            <section class="statistics">
-                <h2>Statistik Peminjaman</h2>
-
-                <div class="chart-placeholder" id="monthlyChart">
-                    <div class="bar" data-month="Jan" data-count="12"><span>Jan</span><small>12</small></div>
-                    <div class="bar" data-month="Feb" data-count="18"><span>Feb</span><small>18</small></div>
-                    <div class="bar" data-month="Mar" data-count="15"><span>Mar</span><small>15</small></div>
-                    <div class="bar" data-month="Apr" data-count="22"><span>Apr</span><small>22</small></div>
-                    <div class="bar" data-month="Mei" data-count="19"><span>Mei</span><small>19</small></div>
-                    <div class="bar" data-month="Jun" data-count="25"><span>Jun</span><small>25</small></div>
-                </div>
-            </section>
-
-            <!-- Aktivitas Terbaru -->
-            <section class="activities">
-                <h2>Aktivitas Terbaru</h2>
-
-                <ul id="activityList">
-                    <li>Anggota melakukan pendaftaran.</li>
-                    <li>Anggota melakukan peminjaman buku.</li>
-                    <li>Anggota melakukan pengembalian buku.</li>
-                    <li>Data buku diperbarui.</li>
-                </ul>
-            </section>
-
-        </main>
-    </div>
-
-    <script>
-        const LOANS_KEY = "bookspace_loans";
-
-        function getLoans() {
-            const raw = localStorage.getItem(LOANS_KEY);
-            return raw ? JSON.parse(raw) : [];
-        }
-
-        function updateAdminDashboardFromLocalStorage() {
-            const loans = getLoans();
-            if (loans.length === 0) return;
-
-            const active = loans.filter(item => item.status === "Dipinjam");
-            const today = new Date().toISOString().split("T")[0];
-            const lateCount = active.filter(item => item.returnDate && item.returnDate < today).length;
-
-            // Update angka jika data localStorage tersedia
-            if (active.length > 0) {
-                document.getElementById("activeLoans").textContent = active.length;
-                document.getElementById("lateLoans").textContent = lateCount;
-            }
-
-            const activityList = document.getElementById("activityList");
-            const latestItems = [...loans].reverse().slice(0, 4);
-
-            activityList.innerHTML = latestItems.map(item => {
-                if (item.status === "Dikembalikan") {
-                    return `<li>Buku "<strong>${item.title}</strong>" telah dikembalikan (${item.returnedDate || "-"}).</li>`;
-                }
-                return `<li>Buku "<strong>${item.title}</strong>" sedang dipinjam (jatuh tempo: ${item.returnDate || "-"}).</li>`;
-            }).join("");
-        }
-
-        updateAdminDashboardFromLocalStorage();
-    </script>
-
+        <section class="activities">
+            <h2>Aktivitas Terbaru</h2>
+            <ul id="activityList">
+                <?php if (count($activities) > 0): ?>
+                    <?php foreach ($activities as $act): ?>
+                        <li>
+                            <strong><?= eDash($act["Nama"] ?? "Anggota") ?></strong>
+                            — <?= eDash($act["Status"] ?? "-") ?>
+                            "<strong><?= eDash($act["Judul_Buku"] ?? "Buku") ?></strong>"
+                            (<?= eDash($act["Tanggal_Peminjaman"] ?? "-") ?>)
+                        </li>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <li>Belum ada aktivitas peminjaman di database.</li>
+                <?php endif; ?>
+            </ul>
+        </section>
+    </main>
+</div>
 </body>
 </html>
