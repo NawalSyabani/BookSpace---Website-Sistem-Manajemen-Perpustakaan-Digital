@@ -198,7 +198,7 @@ if ($res) {
                 <label for="writer">Penulis</label>
                 <input type="text" id="writer" placeholder="Nama penulis">
                 <label for="year">Tahun Terbit</label>
-                <input type="number" id="year" placeholder="Contoh: 2021">
+                <input type="number" id="year" placeholder="Contoh: 2021" min="1000" step="1">
                 <label for="category">Kategori</label>
                 <select id="category">
                     <option value="">Semua Kategori</option>
